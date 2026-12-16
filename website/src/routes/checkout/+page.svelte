@@ -107,7 +107,7 @@
 	// Paying with USDC on another network (INTERFACES.md §2.9): which way to pay is chosen (0: this network), what
 	// it takes there, the payer's balance there, and what the paying address is on both networks.
 	let chosen = $state(0);
-	let crossing: Crossing | undefined = $state();
+	let lastQuote: Crossing | undefined = $state();
 	let crossingIssue = $state('');
 	let sourceBalance: bigint | undefined = $state();
 	let account: SameAccount | undefined = $state();
@@ -213,19 +213,6 @@
 	// Other networks to pay from. An upgrade is the member's own transaction on this network, so it has none.
 	const sources = $derived(net?.router && action !== 'upgrade' ? (net.sources ?? []) : []);
 	const source = $derived(chosen > 0 ? sources[chosen - 1] : undefined);
-	const payOptions = $derived(
-		net
-			? [
-					// Said only where there is a choice: this network's own payment crosses nothing.
-					sources.length ? { ...net, note: t('checkout.noExtraFee') } : net,
-					...sources.map((s) => ({
-						...s,
-						testnet: net!.testnet,
-						note: t('checkout.crossingFee', { fee: money(s.relayFee, s.decimals) })
-					}))
-				]
-			: []
-	);
 	const crossingUrl = $derived(
 		source && prod && item && payer && beneficiary
 			? purchaseUrl(prod.product, item.key, {
@@ -235,6 +222,25 @@
 					chainId: source.chainId
 				})
 			: ''
+	);
+	// Invalidate a previous choice immediately, including before the quote effect runs.
+	const crossing = $derived(lastQuote?.url === crossingUrl ? lastQuote : undefined);
+	const carrying = $derived(crossing && split ? crossing.amount - split.total : 0n);
+	const payOptions = $derived(
+		net
+			? [
+					sources.length ? { ...net, note: t('checkout.noExtraFee') } : net,
+					...sources.map((s) => ({
+						...s,
+						testnet: net!.testnet,
+						// The configured charge is a minimum. Larger transfers can cost more.
+						note:
+							s === source && crossing
+								? t('checkout.crossingFee', { fee: money(carrying, s.decimals) })
+								: t('checkout.crossingFeeFrom', { fee: money(s.relayFee, s.decimals) })
+					}))
+				]
+			: []
 	);
 	// A contract account pays from another network only where its address is known to be the same account on both:
 	// a refund arrives on this network at the paying address. Vela's accounts have one address on every network.
@@ -327,17 +333,20 @@
 	// What paying from the chosen network takes, asked from the endpoint x402 clients use; and whether a payment
 	// signed for it earlier is still waiting for its answer.
 	$effect(() => {
+		// Keep the amount being authorized visible until this attempt finishes.
+		if (step !== 'idle') return;
 		const url = crossingUrl;
-		const chainId = source?.chainId;
+		const s = source;
+		const due = split?.total;
 		const key = crossingKey;
-		crossing = undefined;
+		lastQuote = undefined;
 		crossingIssue = '';
 		pending = !!key && !!rememberedPayment(key);
-		if (!url || !chainId || step !== 'idle') return;
+		if (!url || !s || due === undefined) return;
 		let cancelled = false;
-		quoteCrossing(url, chainId)
+		quoteCrossing(url, s, due)
 			.then((c) => {
-				if (!cancelled) crossing = c;
+				if (!cancelled) lastQuote = c;
 			})
 			.catch((e) => {
 				if (!cancelled) crossingIssue = crossingMessage(e);
@@ -441,7 +450,8 @@
 		try {
 			let payment = rememberedPayment(key);
 			if (!payment) {
-				const quoted = crossing!;
+				const quoted = crossing;
+				if (!quoted || pending) throw new Error(t('checkout.errorOrderMismatch'));
 				paidThere = quoted.amount;
 				step = 'switching';
 				// A wallet signs for a network only while it is on it.
@@ -459,6 +469,8 @@
 							here: n.name
 						})
 					);
+				if (quoted.url !== crossingUrl || l.chain !== quoted.accepted.network)
+					throw new Error(t('checkout.errorOrderMismatch'));
 				step = 'signing';
 				const authorization = authorizationFor(
 					quoted.accepted,
@@ -473,7 +485,7 @@
 				if (!key1 && !(l.kind === 'vela' || account === 'same-contract') && !sameAddress)
 					throw new Error(t('checkout.errorSmartAccount', { here: n.name, symbol: n.symbol }));
 				payment = {
-					url: crossingUrl,
+					url: quoted.url,
 					header: paymentHeader(quoted.accepted, authorization, signature)
 				};
 				rememberPayment(key, payment);
@@ -543,6 +555,7 @@
 	}
 
 	async function submit() {
+		if (step !== 'idle' || !canPay) return;
 		if (source) return submitCrossing();
 		if (!link || !net || !prod || !item || !site || !payer) return;
 		if (!action && !recoverable) return;
@@ -670,7 +683,6 @@
 	});
 	/** What the chosen way to pay costs in all, and of it what carrying it across costs. */
 	const total = $derived(source ? crossing?.amount : split?.total);
-	const carrying = $derived(source && crossing && split ? crossing.amount - split.total : 0n);
 	// An upgrade is paid on this network only, so its total is always known (split is, once the network is).
 	const payLabel = $derived(
 		(source ? pending : recoverable)
@@ -1008,11 +1020,10 @@
 						>
 					{/if}
 				</h3>
-				<PaymentAsset options={payOptions} bind:selected={chosen} />
+				<PaymentAsset options={payOptions} bind:selected={chosen} disabled={step !== 'idle'} />
 				{#if source}
 					<ul class="facts small">
 						<li>{t('checkout.factSignature')}</li>
-						<li>{t('checkout.factTime')}</li>
 						<li>{t('checkout.factRefund', { network: net.name })}</li>
 					</ul>
 				{:else if net.router && (net.sources ?? []).length && action === 'upgrade'}

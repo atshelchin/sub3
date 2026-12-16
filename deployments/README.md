@@ -48,3 +48,59 @@ Retired contracts on Arc Testnet (their broadcast records stay in `contracts/bro
 - `0xCC327d39B93510595acdcf32a17e4ec6cb61A418`, pre-v2 ABI, 2026-10-27.
 - `0xaBc3a2898E289679300e4112cf357Ff215b3ba32`, v2 with a test EOA treasury and the salt `sub3.checkout.v2.sandbox`,
   2026-11-12. Replaced the same day by the canonical address, the one every chain has.
+
+## Adding a payment source for Arc
+
+Base is the recorded production source. **Polygon, Arbitrum One, Ethereum and OP Mainnet are pending deployment.**
+`portal-sources.json` contains public chain settings and predicted `expectedPortal` addresses. Only sources in
+`5042.json` and the production Worker's `NETWORK.sources` can be offered after release. Purchases still settle on Arc.
+
+### Read-only checks
+
+Run from `services/sub3` with the website dependencies installed. The first command uses temporary local fixtures.
+The second reads public RPCs. Neither needs a signer, sends transactions or edits the deployment files.
+
+```sh
+node --test website/scripts/portals.test.mjs
+node website/scripts/portals.mjs
+```
+
+The command recovers the v1 creation code from Base's recorded factory transaction. It checks the chain ID,
+recomputes each CREATE2 address with salt `sub3.portal.v1`, and checks the factory, USDC and TokenMessengerV2.
+`pending deployment` means the address has no code and an `eth_call` simulation returned the expected address.
+`deployed, awaiting --record` means the runtime and getters match but the deployment transaction still needs
+verification. `verified` also checks the transaction, receipt, exact factory input and recorded block.
+
+### Release one source
+
+1. Check the source's native USDC, CCTP domain and TokenMessengerV2 against Circle's current addresses.
+   Confirm Circle offers a route to Arc with a read-only
+   `GET https://iris-api.circle.com/v2/burn/USDC/fees/<sourceDomain>/26`. Use the source's `domain` here.
+2. Configure the production Worker secret `RPC_<chainId>` with reliable RPC endpoints. The public URLs in
+   `rpcs` are fallbacks. Arbitrum One needs `eth_estimateGas` for the simulated transaction because its gas
+   limit also covers posting data to L1. The relayer rejects an estimate above twice the execution budget.
+   Fund the production relayer for gas on both sides using USDC on Arc, POL on Polygon and ETH on Base,
+   Arbitrum One, Ethereum or OP Mainnet as applicable.
+3. From `contracts/`, set `TOKEN` to the selected source's `token`, `MESSENGER` to the file's `messenger`
+   and `DESTINATION_DOMAIN=26`. Simulate with `forge script script/DeployPortal.s.sol --rpc-url "$SOURCE_RPC"`
+   and compare its address with `expectedPortal`. For the authorized deployment, run that script with the
+   deployment signer and `--broadcast`. Verify the source on Sourcify and keep the confirmed factory transaction
+   hash. Each source needs its own portal. The Arc router and checkout stay in place.
+4. Choose the crossing charge explicitly in micro-USDC, in whole cents (multiples of `10000`). For example,
+   `30000` means $0.03. Budget for gas on both networks. CCTP's allowance comes out of the charge, which can
+   increase by whole cents on large purchases. From `services/sub3`, record the confirmed transaction.
+
+   ```sh
+   node website/scripts/portals.mjs --record "$CHAIN_ID" "$DEPLOYMENT_TX_HASH" "$RELAY_FEE_MICRO_USDC"
+   node website/scripts/portals.mjs
+   node scripts/check-interfaces.mjs
+   ```
+
+   `--record` verifies the deployment and appends to the local `5042.json` and `server/wrangler.toml` only.
+   It refuses to overwrite an existing source and leaves sandbox and staging unchanged.
+5. Review both diffs and follow the [Worker release steps](../README.md). After release, check
+   `GET https://sub3.dev/v1/network` for the source's `chainId`, `portal` and `relayFee`. Request an active item
+   with an unsigned `GET /v1/x402/<handle>/<product>/<item>?user=<address>&network=<chainId>`.
+   Expect HTTP 402 and an `accepts` entry for `eip155:<chainId>` with the source USDC address and quoted amount.
+   A source can be absent from a quote when its RPC or Circle is unavailable. Stop before signing to keep this
+   check read-only.

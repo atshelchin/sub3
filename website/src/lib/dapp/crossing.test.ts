@@ -122,6 +122,8 @@ test('an address is the same account on both networks, or the page can tell that
 });
 
 describe('the endpoint', () => {
+	const source = { chainId: 84532, token: accepted.asset.toLowerCase() as Hex };
+	const quoteUrl = 'https://sub3.test/v1/x402/acme/app/pro';
 	const answer = (status: number, body: unknown) =>
 		new Response(JSON.stringify(body), { status, headers: { 'content-type': 'application/json' } });
 
@@ -135,7 +137,8 @@ describe('the endpoint', () => {
 			'fetch',
 			vi.fn(async () => answer(402, { accepts: [arc, accepted], code: 'payment_required' }))
 		);
-		const crossing = await quoteCrossing('https://sub3.test/v1/x402/acme/app/pro', 84532);
+		const crossing = await quoteCrossing(quoteUrl, source, 500000n);
+		expect(crossing.url).toBe(quoteUrl);
 		expect(crossing.accepted).toEqual(accepted);
 		expect(crossing.amount).toBe(530081n);
 		expect(crossing.relayFee).toBe(30000n);
@@ -145,7 +148,7 @@ describe('the endpoint', () => {
 			'fetch',
 			vi.fn(async () => answer(402, { accepts: [arc] }))
 		);
-		await expect(quoteCrossing('https://sub3.test/x', 84532)).rejects.toMatchObject({
+		await expect(quoteCrossing(quoteUrl, source, 500000n)).rejects.toMatchObject({
 			code: 'crossing_unavailable'
 		});
 		vi.stubGlobal(
@@ -154,9 +157,28 @@ describe('the endpoint', () => {
 				answer(409, { error: 'the user already owns this item', code: 'already_owned' })
 			)
 		);
-		await expect(quoteCrossing('https://sub3.test/x', 84532)).rejects.toMatchObject({
+		await expect(quoteCrossing(quoteUrl, source, 500000n)).rejects.toMatchObject({
 			status: 409,
 			code: 'already_owned'
+		});
+	});
+
+	test.each([
+		{ asset: payTo },
+		{ scheme: 'other' },
+		{ extra: { ...accepted.extra, transfer: undefined } },
+		{ amount: '-1' }
+	])('refuses an incompatible quote on the right chain: %o', async (change) => {
+		vi.stubGlobal('fetch', async () => answer(402, { accepts: [{ ...accepted, ...change }] }));
+		await expect(quoteCrossing(quoteUrl, source, 500000n)).rejects.toMatchObject({
+			code: 'crossing_unavailable'
+		});
+	});
+
+	test('the quote covers the order and relay fee', async () => {
+		vi.stubGlobal('fetch', async () => answer(402, { accepts: [accepted] }));
+		await expect(quoteCrossing(quoteUrl, source, 500082n)).rejects.toMatchObject({
+			code: 'terms_changed'
 		});
 	});
 

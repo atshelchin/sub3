@@ -36,7 +36,7 @@ served as `/llms.txt`; every code block in it is copied from `examples/` and a t
 ## Running everything locally
 
 Tools: Node 22.13+, Bun, Foundry (`forge`, `anvil`), Rust with the `wasm32-unknown-unknown` target,
-`worker-build`, and `wasm-bindgen` 0.2.129.
+`worker-build`, and `wasm-bindgen` 0.2.130.
 
 ```sh
 cd website

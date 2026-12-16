@@ -5,6 +5,7 @@
 	"errorUnknownItem": "{product} has no item “{item}”.",
 	"noExtraFee": "no extra fee",
 	"crossingFee": "+{fee}",
+	"crossingFeeFrom": "from +{fee}",
 	"crossingFallbackFrom": "the other network",
 	"crossingFallbackHere": "this network",
 	"crossingUnavailable": "Paying from {from} is not available right now. Nothing was charged. You can pay with {symbol} on {here}.",
@@ -33,7 +34,7 @@
 	"hintSigning": "Sign the payment in your wallet. It is a signature, not a transaction: no gas is needed.",
 	"hintFallbackFrom": "the other network",
 	"hintCrossingWaiting": "Your payment is on its way from {from}. Keep this page open…",
-	"hintCrossing": "Sending your payment from {from} to {to}: about ten seconds…",
+	"hintCrossing": "Sending your payment from {from} to {to}…",
 	"packCount": {
 		"one": "{count} pack",
 		"other": "{count} packs"
@@ -106,7 +107,6 @@
 	"tokenContractTitleOn": "{symbol} contract {address} on {network}",
 	"tokenContractTitle": "{symbol} contract {address}",
 	"factSignature": "One signature in your wallet. No transaction, no gas.",
-	"factTime": "Takes about 10 seconds.",
 	"factRefund": "A refund, if ever needed, arrives on {network} at the same address.",
 	"upgradeHereOnly": "An upgrade is paid on {network} only: it is your own transaction there.",
 	"noticeOwned": "You already own {name}. Nothing to pay.",

@@ -1092,7 +1092,7 @@ async fn fetch_limited(url: &str, max: usize) -> Option<(String, Vec<u8>)> {
 
 /// Local development (`SUB3_ENVIRONMENT=local`): merchant sites on http://localhost may be verified.
 fn is_local(env: &Scope<'_>) -> bool {
-    env.var("SUB3_ENVIRONMENT").map(|v| v.to_string() == "local").unwrap_or(false)
+    env.var("SUB3_ENVIRONMENT").is_ok_and(|v| v == "local")
 }
 
 /// The site the hosted pages run on: `SITE` (`SANDBOX_SITE`), https://sub3.dev by default for production. The

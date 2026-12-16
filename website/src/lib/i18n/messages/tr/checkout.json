@@ -5,6 +5,7 @@
 	"errorUnknownItem": "{product} ürününde “{item}” adlı bir paket yok.",
 	"noExtraFee": "ek ücret yok",
 	"crossingFee": "+{fee}",
+	"crossingFeeFrom": "en az +{fee}",
 	"crossingFallbackFrom": "diğer ağ",
 	"crossingFallbackHere": "bu ağ",
 	"crossingUnavailable": "Şu anda {from} üzerinden ödeme yapılamıyor. Herhangi bir ücret alınmadı. {here} üzerinde {symbol} ile ödeyebilirsiniz.",
@@ -33,7 +34,7 @@
 	"hintSigning": "Ödemeyi cüzdanınızda imzalayın. Bu bir işlem değil, imzadır; gas ücreti gerekmez.",
 	"hintFallbackFrom": "diğer ağ",
 	"hintCrossingWaiting": "{from} üzerinden gönderilen ödemeniz yolda. Bu sayfayı açık tutun…",
-	"hintCrossing": "Ödemeniz gönderiliyor: {from} → {to}, yaklaşık on saniye…",
+	"hintCrossing": "Ödemeniz {from} ağından {to} ağına gönderiliyor…",
 	"packCount": {
 		"one": "{count} paket",
 		"other": "{count} paket"
@@ -110,7 +111,6 @@
 	"tokenContractTitleOn": "{network} ağındaki {symbol} sözleşmesi: {address}",
 	"tokenContractTitle": "{symbol} sözleşmesi: {address}",
 	"factSignature": "Cüzdanınızda tek bir imza. İşlem yok, gas ücreti yok.",
-	"factTime": "Yaklaşık 10 saniye sürer.",
 	"factRefund": "Gerekirse iade, {network} ağında aynı adrese gelir.",
 	"upgradeHereOnly": "Yükseltme yalnızca {network} ağında ödenir; bu işlemi orada kendiniz yaparsınız.",
 	"noticeOwned": "{name} paketine zaten sahipsiniz. Ödenecek bir şey yok.",

@@ -44,6 +44,8 @@ export interface Accepted {
 
 /** What paying on a source network takes, from a quote. */
 export interface Crossing {
+	/** The exact order, payer and source this quote belongs to. */
+	url: string;
 	accepted: Accepted;
 	/** Everything the payer pays there, in token units. */
 	amount: bigint;
@@ -72,19 +74,32 @@ async function refusal(response: Response): Promise<ApiError> {
 	return new ApiError(response.status, body.error ?? `HTTP ${response.status}`, body.code ?? '');
 }
 
-/** Asks what paying on `chainId` takes. Throws the API's refusal (409: it cannot be bought for this user now). */
-export async function quoteCrossing(url: string, chainId: number): Promise<Crossing> {
+/** The wallet will authorize the quoted asset, so match both the source chain and its token. */
+export async function quoteCrossing(
+	url: string,
+	source: Pick<SourceNetwork, 'chainId' | 'token'>,
+	total: bigint
+): Promise<Crossing> {
 	const response = await fetch(url, { signal: AbortSignal.timeout(20_000) });
 	if (response.status !== 402) throw await refusal(response);
 	const body = (await response.json()) as { accepts?: Accepted[] };
-	const accepted = body.accepts?.find((option) => option.network === `eip155:${chainId}`);
-	if (!accepted?.extra.transfer)
+	const accepted = body.accepts?.find(
+		(option) =>
+			option.scheme === 'exact' &&
+			option.network === `eip155:${source.chainId}` &&
+			option.asset?.toLowerCase() === source.token.toLowerCase()
+	);
+	if (
+		!accepted?.extra?.transfer ||
+		!/^\d+$/.test(accepted.amount) ||
+		!/^\d+$/.test(accepted.extra.transfer.relayFee)
+	)
 		throw new ApiError(503, t('errors.crossingUnavailable'), 'crossing_unavailable');
-	return {
-		accepted,
-		amount: BigInt(accepted.amount),
-		relayFee: BigInt(accepted.extra.transfer.relayFee)
-	};
+	const amount = BigInt(accepted.amount);
+	const relayFee = BigInt(accepted.extra.transfer.relayFee);
+	if (amount < total + relayFee)
+		throw new ApiError(409, t('checkout.crossingTermsChanged'), 'terms_changed');
+	return { url, accepted, amount, relayFee };
 }
 
 export interface Authorization {

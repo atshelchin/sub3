@@ -5,6 +5,7 @@
 	"errorUnknownItem": "{product}에 “{item}” 상품이 없어요.",
 	"noExtraFee": "추가 수수료 없음",
 	"crossingFee": "+{fee}",
+	"crossingFeeFrom": "+{fee}부터",
 	"crossingFallbackFrom": "다른 네트워크",
 	"crossingFallbackHere": "이 네트워크",
 	"crossingUnavailable": "지금은 {from}에서 결제할 수 없어요. 결제된 금액은 없어요. {here}에서는 {symbol} 결제를 이용할 수 있어요.",
@@ -33,7 +34,7 @@
 	"hintSigning": "지갑에서 결제에 서명해 주세요. 트랜잭션이 아닌 서명이라 가스비가 들지 않아요.",
 	"hintFallbackFrom": "다른 네트워크",
 	"hintCrossingWaiting": "결제 금액이 {from}에서 오고 있어요. 이 페이지를 열어 둔 채 기다려 주세요…",
-	"hintCrossing": "결제 금액을 {from}에서 {to}까지 보내는 중이에요. 10초 정도 걸려요…",
+	"hintCrossing": "결제 금액을 {from}에서 {to}까지 보내는 중이에요…",
 	"packCount": {
 		"other": "팩 {count}개"
 	},
@@ -102,7 +103,6 @@
 	"tokenContractTitleOn": "{network}의 {symbol} 컨트랙트 {address}",
 	"tokenContractTitle": "{symbol} 컨트랙트 {address}",
 	"factSignature": "지갑에서 서명 한 번이면 돼요. 트랜잭션도 가스비도 없어요.",
-	"factTime": "10초 정도 걸려요.",
 	"factRefund": "혹시 환불이 필요하면 {network}의 같은 주소로 들어와요.",
 	"upgradeHereOnly": "업그레이드는 {network}에서만 결제할 수 있어요. 지갑에서 직접 트랜잭션을 보내야 해요.",
 	"noticeOwned": "이미 {name} 상품을 갖고 있어요. 결제하지 않아도 돼요.",

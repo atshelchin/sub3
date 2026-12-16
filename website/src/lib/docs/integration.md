@@ -624,9 +624,9 @@ https://sub3.dev/spec §2.9):
 
 1. Sign in as your wallet, so the app knows your address: `POST /v1/auth/nonce`, sign the message (section 10),
    `POST /v1/auth/verify`, then send the token as `Authorization: Bearer`.
-2. On the app's 402, `GET` a link whose `user` is your address with any x402 v2 client (`exact` scheme). The
-   stock `@x402/fetch` client pays at most $1 by default. To pay with USDC on a network in `sources` of
-   `/v1/network` (Base), add `&network=<chainId>`.
+2. On 402, `GET` a link whose `user` is your address using an x402 v2 `exact` client.
+   `@x402/fetch` pays at most $1 by default. For USDC on another network, add `&network=<chainId>` from
+   `sources` in `GET /v1/network` (e.g. `8453` for Base). Confirm the network in `accepts`.
 3. 200 is the receipt: repeat the app's request. **Pay once per 402**: if it is still 402, wait and retry.
    After a 502 or 202 from sub3, send the same signed payment again (an order is bought at most once). 409:
    this user cannot buy the item now.

@@ -19,8 +19,9 @@
 //! by the address the payer signed, so the relayer can submit a payment or not, and nothing else.
 
 use alloy_primitives::{Address, B256, U256};
-use alloy_sol_types::{SolCall, SolError, SolEvent, SolValue};
-use futures_util::future::{join, join_all, join3};
+use alloy_sol_types::{SolCall, SolError, SolEvent, SolValue, eip712_domain};
+use futures_util::future::{Either, join, join_all, join3, select};
+use futures_util::{StreamExt, stream};
 use serde_json::{Value, json};
 use worker::{Request, Response, Url};
 
@@ -39,6 +40,21 @@ const RECEIPT_WAIT_MS: u64 = 30_000;
 const SEND_ATTEMPTS: u64 = 8;
 /// How many more times a receipt is asked for once the transaction's nonce is seen used without it.
 const DISPLACED_POLLS: u32 = 8;
+
+// The hosted checkout waits 20 seconds for the whole quote. A source can have
+// several slow RPCs, retried more than once. Keep their combined waits inside
+// that budget, especially when the payer has already chosen a different chain.
+fn quote_budget_ms(prefer: Option<u64>, id: u64) -> u64 {
+    if prefer.is_some_and(|selected| selected != id) { 2_000 } else { 10_000 }
+}
+
+/// Bound reads only. Never abandon a transaction to race a timeout.
+async fn before_deadline<T>(read: impl Future<Output = T>, timeout: impl Future<Output = ()>) -> Option<T> {
+    match select(std::pin::pin!(read), std::pin::pin!(timeout)).await {
+        Either::Left((value, _)) => Some(value),
+        Either::Right(_) => None,
+    }
+}
 
 const TIER: u8 = 1;
 const LIFETIME: u8 = 2;
@@ -239,8 +255,8 @@ async fn quote_refunding(
         _ => format!("{} × {} of {}, for {}", p.units, p.item.key, p.product.name(), p.user),
     };
     // The same order can be paid on other networks, where they can be reached right now.
+    let memo_hash = x402::order_id(&contract_order);
     let crossings: Vec<SourceOffer> = join_all(p.sources.iter().map(|(source, on)| {
-        let memo_hash = x402::order_id(&contract_order);
         let transfer = cctp::Transfer {
             recipient: pay_to,
             fee_rate: 0,
@@ -307,6 +323,24 @@ struct SourceOffer {
     transfer: cctp::Transfer,
 }
 
+/// Only advertise a name and version which reproduce the token's on-chain signing
+/// domain. USDC's ERC-20 display name can differ from the name used for EIP-3009.
+/// The separator also binds a response to the requested chain and token.
+fn signing_name(chain: u64, token: Address, name: &str, version: &str, separator: B256) -> Result<String, ApiError> {
+    for candidate in [name, "USD Coin", "USDC"] {
+        let domain = eip712_domain! {
+            name: candidate.to_owned(),
+            version: version.to_owned(),
+            chain_id: chain,
+            verifying_contract: token,
+        };
+        if domain.separator() == separator {
+            return Ok(candidate.to_owned());
+        }
+    }
+    Err(ApiError::unavailable("could not verify the source token's signing domain"))
+}
+
 /// What paying `total` for an order takes on `source`: `transfer` is the crossing to its deposit address, with
 /// the fee rate still to be set from what CCTP charges now. `None` when that cannot be told at the moment
 /// (Circle's fee, the source network): the order is then offered without this way to pay.
@@ -320,8 +354,11 @@ async fn source_offer(
     let crossing = p.crossing.as_ref()?;
     let offer = async {
         let fees = format!("{}/v2/burn/USDC/fees/{}/{}", crossing.api, source.domain, crossing.domain);
-        let (_, fees) = chains::get_json(&fees).await?;
+        let (status, fees) = chains::get_json(&fees).await?;
         let no_fast_transfer = || ApiError::unavailable("no fast transfer");
+        if status != 200 {
+            return Err(no_fast_transfer());
+        }
         let fee = fees.as_ref().and_then(cctp::fast_fee).ok_or_else(no_fast_transfer)?;
         transfer.fee_rate = cctp::fee_rate(fee).ok_or_else(no_fast_transfer)?;
         // What the payer is charged for the crossing is in whole cents; of it the relayer is paid what CCTP's
@@ -338,25 +375,36 @@ async fn source_offer(
                 (source.portal, encode(Sub3Portal::depositAddressOfCall { transfer: on_chain })),
                 (source.token, encode(IToken::nameCall {})),
                 (source.token, encode(IToken::versionCall {})),
+                (source.token, encode(IToken::DOMAIN_SEPARATORCall {})),
             ],
         )
         .await?;
+        let token_version = decode::<IToken::versionCall>(&read[2])?;
+        let token_name = signing_name(
+            source.id,
+            source.token,
+            &decode::<IToken::nameCall>(&read[1])?,
+            &token_version,
+            decode::<IToken::DOMAIN_SEPARATORCall>(&read[3])?,
+        )?;
         Ok::<_, ApiError>(SourceOffer {
             chain_id: source.id,
             token: source.token,
-            token_name: decode::<IToken::nameCall>(&read[1])?,
-            token_version: decode::<IToken::versionCall>(&read[2])?,
+            token_name,
+            token_version,
             amount,
             pay_to: decode::<Sub3Portal::depositAddressOfCall>(&read[0])?,
             transfer,
         })
     };
-    match offer.await {
-        Ok(offer) => Some(offer),
-        Err(error) => {
+    let deadline = chains::sleep_ms(quote_budget_ms(p.prefer, source.id));
+    match before_deadline(offer, deadline).await {
+        Some(Ok(offer)) => Some(offer),
+        Some(Err(error)) => {
             worker::console_warn!("paying from chain {} is not offered now: {}", source.id, error.message);
             None
         }
+        None => None,
     }
 }
 
@@ -607,6 +655,7 @@ async fn settle_from(
                     return quote(p, Some(("invalid_payment", why))).await;
                 }
                 let sent = decode::<Sub3Portal::sendCall>(&data)?;
+                let gas = chains::source_gas_limit(on, relayer, target, &call, gas).await?;
                 may_spend(p).await?;
                 let (transaction, succeeded) = transact(on, key, relayer, target, &call, gas).await?;
                 if !succeeded {
@@ -733,6 +782,8 @@ async fn arrive(
 const SWEEP_ARRIVALS: usize = 5;
 /// Burns in the newest blocks of a source network are left to the request that made them.
 const SWEEP_SKIP_BLOCKS: u64 = 45;
+// Leave a connection free for Circle or the destination RPC while other sources are being scanned.
+const SWEEP_PARALLEL_SCANS: usize = 5;
 
 /// Finishes purchases nobody came back for: a payment burned on a source network whose request then stopped (or
 /// whose client never sent it again). Runs on a schedule and keeps nothing: the portal logs each burn with the
@@ -747,10 +798,23 @@ pub async fn sweep(env: &Scope<'_>) -> Result<usize, ApiError> {
     let relayer = x402::relayer_address(&key).ok_or_else(|| ApiError::internal("RELAYER_KEY is invalid"))?;
     let contract = network.contract()?;
     let mut finished = 0;
-    for source in &network.sources {
-        let on = chains::source_network(env, &network, source);
-        let topic = Sub3Portal::Sent::SIGNATURE_HASH;
-        let logs = match chains::recent_logs(&on, source.portal, topic, SWEEP_SKIP_BLOCKS).await {
+    // A dead RPC on one source should not block recovery on others. Only the reads
+    // run concurrently. Finish arrivals serially since they use the same relayer nonce.
+    let mut scans = stream::iter(&network.sources)
+        .map(|source| {
+            let on = chains::source_network(env, &network, source);
+            async move {
+                let topic = Sub3Portal::Sent::SIGNATURE_HASH;
+                let read = chains::recent_logs(&on, source.portal, topic, SWEEP_SKIP_BLOCKS);
+                let logs = before_deadline(read, chains::sleep_ms(20_000))
+                    .await
+                    .unwrap_or_else(|| Err(ApiError::unavailable("source log scan timed out")));
+                (source, logs)
+            }
+        })
+        .buffer_unordered(SWEEP_PARALLEL_SCANS);
+    while let Some((source, logs)) = scans.next().await {
+        let logs = match logs {
             Ok(logs) => logs,
             Err(error) => {
                 worker::console_warn!("sweep: chain {} could not be searched: {}", source.id, error.message);
@@ -973,4 +1037,38 @@ fn random_salt() -> Result<B256, ApiError> {
     let mut salt = [0u8; 32];
     getrandom::fill(&mut salt).map_err(|_| ApiError::internal("no randomness"))?;
     Ok(B256::from(salt))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use futures_util::FutureExt;
+    use std::future::{pending, ready};
+
+    #[test]
+    fn a_slow_source_cannot_block_the_selected_quote() {
+        let selected = before_deadline(ready(137), pending());
+        let stalled = before_deadline(pending::<u64>(), ready(()));
+        assert_eq!(join(selected, stalled).now_or_never(), Some((Some(137), None)));
+        assert_eq!(quote_budget_ms(Some(137), 137), quote_budget_ms(None, 137));
+        for id in [1, 10, 8453, 42161] {
+            assert!(quote_budget_ms(Some(137), id) < quote_budget_ms(Some(137), 137));
+            assert!(quote_budget_ms(Some(5042), id) < quote_budget_ms(None, id));
+        }
+    }
+
+    #[test]
+    fn source_domain_must_match_the_requested_chain_and_token() {
+        // Independently encoded EIP-712 domain for Ethereum USDC ("USD Coin", "2").
+        let token = alloy_primitives::address!("0xA0b86991c6218b36c1d19D4a2e9Eb0cE3606eB48");
+        let separator = alloy_primitives::b256!("0x06c37168a7db5138defc7866392bb87a741f9b3d104deb5094588ce041cae335");
+        for name in ["USD Coin", "USDC"] {
+            assert_eq!(signing_name(1, token, name, "2", separator).unwrap(), "USD Coin");
+        }
+        for chain in [10, 137, 42161] {
+            assert!(signing_name(chain, token, "USD Coin", "2", separator).is_err());
+        }
+        assert!(signing_name(1, token, "USD Coin", "1", separator).is_err());
+        assert!(signing_name(1, Address::ZERO, "USD Coin", "2", separator).is_err());
+    }
 }

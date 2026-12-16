@@ -5,6 +5,7 @@
 	"errorUnknownItem": "{product}に商品「{item}」はありません。",
 	"noExtraFee": "追加手数料なし",
 	"crossingFee": "+{fee}",
+	"crossingFeeFrom": "+{fee}〜",
 	"crossingFallbackFrom": "別のネットワーク",
 	"crossingFallbackHere": "このネットワーク",
 	"crossingUnavailable": "{from}からのお支払いは現在利用できません。料金は発生していません。{here}の{symbol}でお支払いいただけます。",
@@ -33,7 +34,7 @@
 	"hintSigning": "ウォレットでお支払いに署名してください。トランザクションではなく署名なので、ガス代は不要です。",
 	"hintFallbackFrom": "別のネットワーク",
 	"hintCrossingWaiting": "お支払いを{from}から送金中です。このページを開いたままお待ちください…",
-	"hintCrossing": "{from}から{to}へお支払いを送金しています。10秒ほどかかります…",
+	"hintCrossing": "{from}から{to}へお支払いを送金しています…",
 	"packCount": {
 		"other": "{count}パック"
 	},
@@ -102,7 +103,6 @@
 	"tokenContractTitleOn": "{network}上の{symbol}コントラクト（{address}）",
 	"tokenContractTitle": "{symbol}コントラクト（{address}）",
 	"factSignature": "ウォレットでの署名1回のみ。トランザクションもガス代も不要です。",
-	"factTime": "10秒ほどで完了します。",
 	"factRefund": "万一返金が必要になった場合は、{network}上の同じアドレスに届きます。",
 	"upgradeHereOnly": "アップグレードは、{network}上でご自身が送るトランザクションでのみお支払いいただけます。",
 	"noticeOwned": "{name}はすでにお持ちです。お支払いは不要です。",

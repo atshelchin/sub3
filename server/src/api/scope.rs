@@ -54,16 +54,16 @@ impl<'a> Scope<'a> {
     }
 
     /// A variable of this scope. `SUB3_ENVIRONMENT` is always `sandbox` under `/sandbox`.
-    pub fn var(&self, name: &str) -> Result<String, ()> {
+    pub fn var(&self, name: &str) -> worker::Result<String> {
         if self.sandbox && name == "SUB3_ENVIRONMENT" {
             return Ok("sandbox".into());
         }
-        self.env.var(&self.name(name)).map(|v| v.to_string()).map_err(|_| ())
+        self.env.var(&self.name(name)).map(|v| v.to_string())
     }
 
     /// A secret of this scope.
-    pub fn secret(&self, name: &str) -> Result<String, ()> {
-        self.env.secret(&self.name(name)).map(|v| v.to_string()).map_err(|_| ())
+    pub fn secret(&self, name: &str) -> worker::Result<String> {
+        self.env.secret(&self.name(name)).map(|v| v.to_string())
     }
 
     pub fn env(&self) -> &Env {

@@ -5,6 +5,7 @@
 	"errorUnknownItem": "{product} hat kein Angebot „{item}“.",
 	"noExtraFee": "ohne Aufpreis",
 	"crossingFee": "+{fee}",
+	"crossingFeeFrom": "ab +{fee}",
 	"crossingFallbackFrom": "dem anderen Netzwerk",
 	"crossingFallbackHere": "diesem Netzwerk",
 	"crossingUnavailable": "Bezahlen aus {from} ist gerade nicht möglich. Es wurde nichts abgebucht. Sie können mit {symbol} auf {here} bezahlen.",
@@ -33,7 +34,7 @@
 	"hintSigning": "Signieren Sie die Zahlung in Ihrer Wallet. Das ist eine Signatur, keine Transaktion: Es fällt kein Gas an.",
 	"hintFallbackFrom": "dem anderen Netzwerk",
 	"hintCrossingWaiting": "Ihre Zahlung aus {from} ist unterwegs. Lassen Sie diese Seite geöffnet…",
-	"hintCrossing": "Ihre Zahlung wird von {from} nach {to} übertragen, das dauert etwa zehn Sekunden…",
+	"hintCrossing": "Ihre Zahlung wird von {from} nach {to} übertragen…",
 	"packCount": {
 		"one": "{count} Paket",
 		"other": "{count} Pakete"
@@ -110,7 +111,6 @@
 	"tokenContractTitleOn": "{symbol}-Contract {address} auf {network}",
 	"tokenContractTitle": "{symbol}-Contract {address}",
 	"factSignature": "Eine Signatur in Ihrer Wallet. Keine Transaktion, kein Gas.",
-	"factTime": "Dauert etwa 10 Sekunden.",
 	"factRefund": "Falls je eine Rückerstattung nötig ist, geht sie auf {network} an dieselbe Adresse.",
 	"upgradeHereOnly": "Ein Upgrade bezahlen Sie nur auf {network}, mit Ihrer eigenen Transaktion dort.",
 	"noticeOwned": "Sie besitzen {name} bereits. Es gibt nichts zu bezahlen.",

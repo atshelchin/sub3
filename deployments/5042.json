@@ -32,6 +32,50 @@
       "portalSalt": "sub3.portal.v1",
       "portalDeployTx": "0xd08897012f13e4d40788ffbfc5eecf826e99d17c9ab735da0476cc04c8c605fe",
       "portalBlock": 59498577
+    },
+    {
+      "chainId": 137,
+      "name": "Polygon",
+      "domain": 7,
+      "token": "0x3c499c542cEF5E3811e1192ce70d8cC03d5c3359",
+      "portal": "0x2CD7a7Cbe90469a0f7Cde17958d8dA0C54dEffC6",
+      "portalAbi": "interfaces/abi/Sub3Portal.v1.json",
+      "portalSalt": "sub3.portal.v1",
+      "portalDeployTx": "0x80753803a573acd2cace44cdcbcf398f053aa4d999772ca9b572d03ab25537bb",
+      "portalBlock": 99122261
+    },
+    {
+      "chainId": 42161,
+      "name": "Arbitrum One",
+      "domain": 3,
+      "token": "0xaf88d065e77c8cC2239327C5EDb3A432268e5831",
+      "portal": "0x38F9f63DBa1e080c3bda12875Eaf4ECF3EA7B284",
+      "portalAbi": "interfaces/abi/Sub3Portal.v1.json",
+      "portalSalt": "sub3.portal.v1",
+      "portalDeployTx": "0xfd73241fcf33d5a0c0c523b99259134dfb33123524ca1431a5d83d1a25cbc059",
+      "portalBlock": 533720589
+    },
+    {
+      "chainId": 10,
+      "name": "OP Mainnet",
+      "domain": 2,
+      "token": "0x0b2C639c533813f4Aa9D7837CAf62653d097Ff85",
+      "portal": "0xb8CE72e1db304D5C6014A53FffDB3e332e011941",
+      "portalAbi": "interfaces/abi/Sub3Portal.v1.json",
+      "portalSalt": "sub3.portal.v1",
+      "portalDeployTx": "0xd6ea309151fc825a55b4ca4481825db248e0752289a721d3242a69b685e29775",
+      "portalBlock": 160895280
+    },
+    {
+      "chainId": 1,
+      "name": "Ethereum",
+      "domain": 0,
+      "token": "0xA0b86991c6218b36c1d19D4a2e9Eb0cE3606eB48",
+      "portal": "0xEEdA12EC32A71d94c635cF41ca1c7A1154110B07",
+      "portalAbi": "interfaces/abi/Sub3Portal.v1.json",
+      "portalSalt": "sub3.portal.v1",
+      "portalDeployTx": "0xcbef0ce9d64682ce80db38907790a916b2486feccded4a4c868608389760b7ae",
+      "portalBlock": 26639993
     }
   ],
   "api": "https://sub3.dev",

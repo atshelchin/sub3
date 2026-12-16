@@ -52,6 +52,7 @@ sol! {
     interface IToken {
         function name() external view returns (string);
         function version() external view returns (string);
+        function DOMAIN_SEPARATOR() external view returns (bytes32);
         function balanceOf(address account) external view returns (uint256);
     }
 }

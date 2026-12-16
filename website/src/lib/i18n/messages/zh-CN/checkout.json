@@ -5,6 +5,7 @@
 	"errorUnknownItem": "{product} 中没有商品“{item}”。",
 	"noExtraFee": "无额外费用",
 	"crossingFee": "+{fee}",
+	"crossingFeeFrom": "+{fee} 起",
 	"crossingFallbackFrom": "另一个网络",
 	"crossingFallbackHere": "当前网络",
 	"crossingUnavailable": "暂时无法从 {from} 支付。未扣款。可以改用 {here} 上的 {symbol} 支付。",
@@ -33,7 +34,7 @@
 	"hintSigning": "请在钱包中为这笔付款签名。只是签名，不是交易，无需 Gas 费。",
 	"hintFallbackFrom": "另一个网络",
 	"hintCrossingWaiting": "付款正从 {from} 转入，请勿关闭此页面…",
-	"hintCrossing": "正在将付款从 {from} 转到 {to}，大约需要十秒…",
+	"hintCrossing": "正在将付款从 {from} 转到 {to}…",
 	"packCount": {
 		"other": "{count} 包"
 	},
@@ -102,7 +103,6 @@
 	"tokenContractTitleOn": "{network} 上的 {symbol} 合约 {address}",
 	"tokenContractTitle": "{symbol} 合约 {address}",
 	"factSignature": "只需在钱包中签名一次。不发起交易，无需 Gas 费。",
-	"factTime": "大约需要 10 秒。",
 	"factRefund": "如需退款，款项将退回 {network} 上的同一地址。",
 	"upgradeHereOnly": "升级只能在 {network} 上支付，由您本人在该网络发起交易。",
 	"noticeOwned": "您已拥有 {name}，无需支付。",

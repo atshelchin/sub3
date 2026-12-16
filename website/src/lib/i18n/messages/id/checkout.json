@@ -5,6 +5,7 @@
 	"errorUnknownItem": "{product} tidak memiliki item “{item}”.",
 	"noExtraFee": "tanpa biaya ekstra",
 	"crossingFee": "+{fee}",
+	"crossingFeeFrom": "mulai +{fee}",
 	"crossingFallbackFrom": "jaringan lain",
 	"crossingFallbackHere": "jaringan ini",
 	"crossingUnavailable": "Pembayaran dari {from} sedang tidak tersedia. Tidak ada dana yang terpotong. Anda bisa membayar dengan {symbol} di {here}.",
@@ -33,7 +34,7 @@
 	"hintSigning": "Tanda tangani pembayaran di dompet Anda. Ini tanda tangan, bukan transaksi, jadi tidak perlu biaya gas.",
 	"hintFallbackFrom": "jaringan lain",
 	"hintCrossingWaiting": "Pembayaran Anda sedang dikirim dari {from}. Biarkan halaman ini tetap terbuka…",
-	"hintCrossing": "Mengirim pembayaran Anda dari {from} ke {to}: sekitar sepuluh detik…",
+	"hintCrossing": "Mengirim pembayaran Anda dari {from} ke {to}…",
 	"packCount": {
 		"other": "{count} paket"
 	},
@@ -102,7 +103,6 @@
 	"tokenContractTitleOn": "Kontrak {symbol} {address} di {network}",
 	"tokenContractTitle": "Kontrak {symbol} {address}",
 	"factSignature": "Satu tanda tangan di dompet Anda. Tanpa transaksi, tanpa gas.",
-	"factTime": "Butuh sekitar 10 detik.",
 	"factRefund": "Jika suatu saat ada pengembalian dana, dananya masuk ke alamat yang sama di {network}.",
 	"upgradeHereOnly": "Upgrade hanya dapat dibayar di {network}, karena merupakan transaksi Anda sendiri di sana.",
 	"noticeOwned": "Anda sudah memiliki {name}. Tidak ada yang perlu dibayar.",

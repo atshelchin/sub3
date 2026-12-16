@@ -488,6 +488,34 @@ fn simulation_outcome(answer: &Value) -> Result<Outcome, ApiError> {
     }
 }
 
+/// On Arbitrum One the transaction's gas limit must also cover posting its
+/// compressed data to L1. Ask Nitro for that combined estimate for the actual
+/// transaction, after the source simulation has already succeeded.
+pub async fn source_gas_limit(
+    network: &Network,
+    from: Address,
+    to: Address,
+    data: &[u8],
+    execution: u64,
+) -> Result<u64, ApiError> {
+    if network.id != 42161 {
+        return Ok(execution);
+    }
+    // Allow at most one extra execution budget for posting. A node cannot
+    // increase what the relayer can spend beyond this limit.
+    let ceiling = execution.saturating_mul(2);
+    let request = json!({ "jsonrpc": "2.0", "id": 1, "method": "eth_estimateGas", "params": [
+        { "from": from, "to": to, "data": Bytes::copy_from_slice(data), "gas": format!("0x{ceiling:x}") }] });
+    source_estimate(&send(network, &request).await?, execution, ceiling)
+}
+
+fn source_estimate(answer: &Value, execution: u64, ceiling: u64) -> Result<u64, ApiError> {
+    hex_number(answer.get("result"))
+        .filter(|estimate| (1..=ceiling).contains(estimate))
+        .map(|estimate| estimate.max(execution))
+        .ok_or_else(|| ApiError::unavailable("could not estimate source gas within the relay limit"))
+}
+
 /// Whether there is a contract at `address`.
 pub async fn has_code(network: &Network, address: Address) -> Result<bool, ApiError> {
     let request = json!({"jsonrpc":"2.0","id":1,"method":"eth_getCode","params":[address, "latest"]});
@@ -562,15 +590,27 @@ pub const MULTICALL3: Address = alloy_primitives::address!("0xcA11bde05977b36311
 /// Several `eth_call`s to different contracts as one request (through Multicall3), all of which must succeed;
 /// results in the order of `calls`.
 pub async fn multicall(network: &Network, calls: &[(Address, Bytes)]) -> Result<Vec<Bytes>, ApiError> {
-    use super::abi::{Call3, IMulticall3, Result3};
-    use alloy_sol_types::{SolCall, SolValue};
+    use super::abi::{Call3, IMulticall3};
+    use alloy_sol_types::SolCall;
+    let count = calls.len();
     let calls = calls
         .iter()
         .map(|(target, data)| Call3 { target: *target, allowFailure: false, callData: data.clone() })
         .collect();
     let data: Bytes = IMulticall3::aggregate3Call { calls }.abi_encode().into();
     let answer = calls_to(network, MULTICALL3, &[data]).await?;
-    let results = <Vec<Result3>>::abi_decode(&answer[0]).map_err(|_| ApiError::unavailable("an eth_call failed"))?;
+    multicall_result(&answer[0], count)
+}
+
+fn multicall_result(answer: &[u8], count: usize) -> Result<Vec<Bytes>, ApiError> {
+    use super::abi::Result3;
+    use alloy_sol_types::SolValue;
+    let invalid = || ApiError::unavailable("invalid Multicall3 response");
+    let results = <Vec<Result3>>::abi_decode(answer).map_err(|_| invalid())?;
+    // A short response must not panic the whole request (including every other source).
+    if results.len() != count || results.iter().any(|result| !result.success) {
+        return Err(invalid());
+    }
     Ok(results.into_iter().map(|result| result.returnData).collect())
 }
 
@@ -601,7 +641,7 @@ pub async fn recent_logs(network: &Network, address: Address, topic0: B256, skip
 
 async fn search_logs(network: &Network, address: Address, topics: Value, skip: u64) -> Result<Vec<Log>, ApiError> {
     let head = head(network).await?.saturating_sub(skip);
-    let request: Value = (0..LOG_RANGES)
+    let ranges: Vec<Value> = (0..LOG_RANGES)
         .map_while(|i| {
             let to = head.checked_sub(LOG_RANGE * i)?;
             let from = to.saturating_sub(LOG_RANGE - 1);
@@ -610,10 +650,12 @@ async fn search_logs(network: &Network, address: Address, topics: Value, skip: u
                 "fromBlock": format!("0x{from:x}"), "toBlock": format!("0x{to:x}") }] }))
         })
         .collect();
+    let count = ranges.len();
+    let request = Value::Array(ranges);
     // An endpoint that limits some of the ranges is not an answer: the next one is asked.
     let mut last = ApiError::unavailable("could not search the source network's logs");
     for start in 0..network.rpcs.len().max(1) {
-        match send_from(network, &request, start).await.and_then(|answer| logs_of(&answer)) {
+        match send_from(network, &request, start).await.and_then(|answer| logs_of(&answer, count)) {
             Ok(found) => return Ok(found),
             Err(error) => last = error,
         }
@@ -623,10 +665,17 @@ async fn search_logs(network: &Network, address: Address, topics: Value, skip: u
 
 /// The logs in a batch of `eth_getLogs` answers, oldest first. An answer that is an error makes the whole search
 /// unknown: "no log" must mean there is none.
-fn logs_of(answer: &Value) -> Result<Vec<Log>, ApiError> {
+fn logs_of(answer: &Value, count: usize) -> Result<Vec<Log>, ApiError> {
     let unreadable = || ApiError::unavailable("could not search the source network's logs");
     let mut logs = Vec::new();
-    for item in answer.as_array().ok_or_else(unreadable)? {
+    let items = answer.as_array().filter(|items| items.len() == count).ok_or_else(unreadable)?;
+    let mut seen = vec![false; count];
+    for item in items {
+        let id = item.get("id").and_then(Value::as_u64).ok_or_else(unreadable)?;
+        if id >= count as u64 || seen[id as usize] {
+            return Err(unreadable());
+        }
+        seen[id as usize] = true;
         for log in item.get("result").and_then(Value::as_array).ok_or_else(unreadable)? {
             if log.get("removed").and_then(Value::as_bool) == Some(true) {
                 continue;
@@ -676,6 +725,33 @@ mod auth_tests {
     fn network(id: u64, token: Address) -> Network {
         serde_json::from_value(json!({"id": id, "name": "Arc", "symbol": "USDC", "token": token, "contract": ""}))
             .unwrap()
+    }
+
+    #[test]
+    fn source_gas_is_bounded_and_only_arbitrum_needs_an_estimate() {
+        use futures_util::FutureExt;
+        for id in [1, 10, 137, 8453] {
+            let on = network(id, Address::ZERO);
+            let gas = source_gas_limit(&on, Address::ZERO, Address::ZERO, &[], 900_000);
+            assert_eq!(gas.now_or_never().unwrap().unwrap(), 900_000);
+        }
+        let estimate = |response: Value| source_estimate(&response, 900_000, 1_800_000);
+        assert_eq!(estimate(json!({ "result": "0x61a80" })).unwrap(), 900_000);
+        assert_eq!(estimate(json!({ "result": "0xf4240" })).unwrap(), 1_000_000);
+        assert!(estimate(json!({ "result": "0x1e8480" })).is_err());
+        assert!(estimate(json!({ "result": "0x0" })).is_err());
+        assert!(estimate(json!({ "error": { "code": -32000 } })).is_err());
+    }
+
+    #[test]
+    fn malformed_multicall_is_a_source_error() {
+        use crate::api::abi::Result3;
+        use alloy_sol_types::SolValue;
+        let encoded = |success| vec![Result3 { success, returnData: Bytes::from_static(&[1]) }].abi_encode();
+        assert_eq!(multicall_result(&encoded(true), 1).unwrap(), [Bytes::from_static(&[1])]);
+        assert!(multicall_result(&encoded(true), 4).is_err());
+        assert!(multicall_result(&encoded(false), 1).is_err());
+        assert!(multicall_result(&[], 1).is_err());
     }
 
     #[test]
@@ -818,22 +894,25 @@ mod auth_tests {
                 "topics": [hash(0xa0), hash(0xa1)], "data": "0x0102" })
         };
         let none = json!([{ "id": 0, "result": [] }, { "id": 1, "result": [] }]);
-        assert_eq!(logs_of(&none).unwrap(), vec![]);
+        assert_eq!(logs_of(&none, 2).unwrap(), vec![]);
+        assert!(logs_of(&none, 3).is_err());
+        let duplicate = json!([{ "id": 0, "result": [] }, { "id": 0, "result": [] }]);
+        assert!(logs_of(&duplicate, 2).is_err());
         // Answers come in any order: sorted by block, the newest last.
         let some = json!([{ "id": 1, "result": [log(90, 1)] }, { "id": 0, "result": [log(120, 2), log(110, 3)] }]);
-        let found = logs_of(&some).unwrap();
+        let found = logs_of(&some, 2).unwrap();
         assert_eq!(found.iter().map(|l| l.block).collect::<Vec<_>>(), [90, 110, 120]);
         assert_eq!(found.last().unwrap().transaction, hash(2));
         assert_eq!(found[0].topics, [hash(0xa0), hash(0xa1)]);
         assert_eq!(found[0].data, Bytes::from_static(&[1, 2]));
         let mut removed = log(16, 4);
         removed["removed"] = json!(true);
-        assert_eq!(logs_of(&json!([{ "id": 0, "result": [removed] }])).unwrap(), vec![]);
+        assert_eq!(logs_of(&json!([{ "id": 0, "result": [removed] }]), 1).unwrap(), vec![]);
         // One range refused (a rate limit, a range too wide): unknown, never "there is no such log".
         let partial =
             json!([{ "id": 0, "result": [] }, { "id": 1, "error": { "code": -32614, "message": "limited" } }]);
-        assert_eq!(logs_of(&partial).unwrap_err().status, 502);
-        assert_eq!(logs_of(&json!({ "error": "batch refused" })).unwrap_err().status, 502);
+        assert_eq!(logs_of(&partial, 2).unwrap_err().status, 502);
+        assert_eq!(logs_of(&json!({ "error": "batch refused" }), 1).unwrap_err().status, 502);
     }
 
     #[test]

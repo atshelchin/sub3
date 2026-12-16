@@ -5,6 +5,7 @@
 	"errorUnknownItem": "{product} không có gói “{item}”.",
 	"noExtraFee": "không thêm phí",
 	"crossingFee": "+{fee}",
+	"crossingFeeFrom": "từ +{fee}",
 	"crossingFallbackFrom": "mạng khác",
 	"crossingFallbackHere": "mạng này",
 	"crossingUnavailable": "Hiện chưa thể thanh toán từ {from}. Bạn chưa bị trừ tiền và vẫn có thể thanh toán bằng {symbol} trên {here}.",
@@ -33,7 +34,7 @@
 	"hintSigning": "Ký khoản thanh toán trong ví. Đây là chữ ký, không phải giao dịch, nên không cần phí gas.",
 	"hintFallbackFrom": "mạng khác",
 	"hintCrossingWaiting": "Khoản thanh toán đang được chuyển từ {from}. Hãy giữ trang này mở…",
-	"hintCrossing": "Đang chuyển tiền từ {from} sang {to}, mất khoảng mười giây…",
+	"hintCrossing": "Đang chuyển tiền từ {from} sang {to}…",
 	"packCount": {
 		"other": "{count} gói"
 	},
@@ -102,7 +103,6 @@
 	"tokenContractTitleOn": "Hợp đồng {symbol} {address} trên {network}",
 	"tokenContractTitle": "Hợp đồng {symbol} {address}",
 	"factSignature": "Chỉ một chữ ký trong ví. Không giao dịch, không phí gas.",
-	"factTime": "Mất khoảng 10 giây.",
 	"factRefund": "Nếu cần hoàn tiền, tiền sẽ về {network} tại cùng địa chỉ đó.",
 	"upgradeHereOnly": "Chỉ có thể thanh toán nâng cấp trên {network}, vì đây là giao dịch do chính bạn thực hiện trên mạng đó.",
 	"noticeOwned": "Bạn đã sở hữu {name}. Không cần thanh toán.",

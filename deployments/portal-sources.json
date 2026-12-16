@@ -1,0 +1,73 @@
+{
+  "messenger": "0x28b5a0e9C621a5BadaA536219b3a228C8168cf5d",
+  "sources": [
+    {
+      "id": 137,
+      "name": "Polygon",
+      "domain": 7,
+      "token": "0x3c499c542cEF5E3811e1192ce70d8cC03d5c3359",
+      "explorer": "https://polygonscan.com",
+      "wallet": {
+        "chainId": "0x89",
+        "chainName": "Polygon",
+        "nativeCurrency": { "name": "POL", "symbol": "POL", "decimals": 18 },
+        "rpcUrls": ["https://polygon-bor-rpc.publicnode.com"],
+        "blockExplorerUrls": ["https://polygonscan.com"]
+      },
+      "rpcs": ["https://polygon-bor-rpc.publicnode.com", "https://polygon.drpc.org", "https://polygon.gateway.tenderly.co"],
+      "factories": ["0x4e1DCf7AD4e460CfD30791CCC4F9c8a4f820ec67"],
+      "expectedPortal": "0x2CD7a7Cbe90469a0f7Cde17958d8dA0C54dEffC6"
+    },
+    {
+      "id": 42161,
+      "name": "Arbitrum One",
+      "domain": 3,
+      "token": "0xaf88d065e77c8cC2239327C5EDb3A432268e5831",
+      "explorer": "https://arbiscan.io",
+      "wallet": {
+        "chainId": "0xa4b1",
+        "chainName": "Arbitrum One",
+        "nativeCurrency": { "name": "Ether", "symbol": "ETH", "decimals": 18 },
+        "rpcUrls": ["https://arb1.arbitrum.io/rpc"],
+        "blockExplorerUrls": ["https://arbiscan.io"]
+      },
+      "rpcs": ["https://arbitrum-one-rpc.publicnode.com", "https://arb1.arbitrum.io/rpc", "https://arbitrum.gateway.tenderly.co"],
+      "factories": ["0x4e1DCf7AD4e460CfD30791CCC4F9c8a4f820ec67"],
+      "expectedPortal": "0x38F9f63DBa1e080c3bda12875Eaf4ECF3EA7B284"
+    },
+    {
+      "id": 1,
+      "name": "Ethereum",
+      "domain": 0,
+      "token": "0xA0b86991c6218b36c1d19D4a2e9Eb0cE3606eB48",
+      "explorer": "https://etherscan.io",
+      "wallet": {
+        "chainId": "0x1",
+        "chainName": "Ethereum",
+        "nativeCurrency": { "name": "Ether", "symbol": "ETH", "decimals": 18 },
+        "rpcUrls": ["https://ethereum-rpc.publicnode.com"],
+        "blockExplorerUrls": ["https://etherscan.io"]
+      },
+      "rpcs": ["https://ethereum-rpc.publicnode.com", "https://eth.drpc.org", "https://mainnet.gateway.tenderly.co"],
+      "factories": ["0x4e1DCf7AD4e460CfD30791CCC4F9c8a4f820ec67"],
+      "expectedPortal": "0xEEdA12EC32A71d94c635cF41ca1c7A1154110B07"
+    },
+    {
+      "id": 10,
+      "name": "OP Mainnet",
+      "domain": 2,
+      "token": "0x0b2C639c533813f4Aa9D7837CAf62653d097Ff85",
+      "explorer": "https://optimistic.etherscan.io",
+      "wallet": {
+        "chainId": "0xa",
+        "chainName": "OP Mainnet",
+        "nativeCurrency": { "name": "Ether", "symbol": "ETH", "decimals": 18 },
+        "rpcUrls": ["https://mainnet.optimism.io"],
+        "blockExplorerUrls": ["https://optimistic.etherscan.io"]
+      },
+      "rpcs": ["https://optimism-rpc.publicnode.com", "https://mainnet.optimism.io", "https://optimism.gateway.tenderly.co"],
+      "factories": ["0x4e1DCf7AD4e460CfD30791CCC4F9c8a4f820ec67"],
+      "expectedPortal": "0xb8CE72e1db304D5C6014A53FffDB3e332e011941"
+    }
+  ]
+}

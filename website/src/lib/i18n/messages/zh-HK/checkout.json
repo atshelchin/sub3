@@ -5,6 +5,7 @@
 	"errorUnknownItem": "{product} 沒有商品「{item}」。",
 	"noExtraFee": "無額外費用",
 	"crossingFee": "+{fee}",
+	"crossingFeeFrom": "+{fee} 起",
 	"crossingFallbackFrom": "另一個網絡",
 	"crossingFallbackHere": "此網絡",
 	"crossingUnavailable": "目前無法從 {from} 付款。未有扣款。你可以在 {here} 上以 {symbol} 付款。",
@@ -33,7 +34,7 @@
 	"hintSigning": "請在錢包中簽署付款。這是簽名，不是交易，無須支付 Gas 費。",
 	"hintFallbackFrom": "另一個網絡",
 	"hintCrossingWaiting": "你的付款正從 {from} 轉送過來，請保持此頁開啟…",
-	"hintCrossing": "正在把你的付款從 {from} 轉送至 {to}，約需十秒…",
+	"hintCrossing": "正在把你的付款從 {from} 轉送至 {to}…",
 	"packCount": {
 		"other": "{count} 包"
 	},
@@ -102,7 +103,6 @@
 	"tokenContractTitleOn": "{network} 上的 {symbol} 合約 {address}",
 	"tokenContractTitle": "{symbol} 合約 {address}",
 	"factSignature": "只須在錢包中簽署一次，不涉及交易，無須 Gas 費。",
-	"factTime": "約需 10 秒。",
 	"factRefund": "如需退款，款項會退回 {network} 上的同一地址。",
 	"upgradeHereOnly": "升級只可在 {network} 上付款，須由你本人在該網絡發出交易。",
 	"noticeOwned": "你已擁有 {name}，無須付款。",

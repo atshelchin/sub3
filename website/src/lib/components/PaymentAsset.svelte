@@ -11,7 +11,11 @@
 		note?: string;
 	};
 
-	let { options, selected = $bindable(0) }: { options: PayOption[]; selected?: number } = $props();
+	let {
+		options,
+		selected = $bindable(0),
+		disabled = false
+	}: { options: PayOption[]; selected?: number; disabled?: boolean } = $props();
 </script>
 
 {#snippet coin(symbol: string)}
@@ -53,6 +57,7 @@
 					type="button"
 					role="radio"
 					class="choice"
+					{disabled}
 					aria-checked={selected === i}
 					class:selected={selected === i}
 					onclick={() => (selected = i)}
@@ -69,6 +74,7 @@
 				<button
 					type="button"
 					role="radio"
+					{disabled}
 					aria-checked={selected === i}
 					class:selected={selected === i}
 					onclick={() => (selected = i)}
@@ -159,7 +165,10 @@
 		font-size: 13px;
 		color: var(--muted);
 	}
-	button:hover {
+	button:disabled {
+		cursor: default;
+	}
+	button:enabled:hover {
 		border-color: var(--line-strong);
 	}
 	button.selected {
