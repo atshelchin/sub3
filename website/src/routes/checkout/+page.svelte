@@ -108,6 +108,7 @@
 	let settledBalancesFor = $state('');
 	let balancesFor = '';
 	let balanceTick = $state(0);
+	let quoteTick = $state(0);
 	let refreshingBalances = $state(false);
 	let copiedAddr = $state(false);
 	let copiedAddrTimer: ReturnType<typeof setTimeout> | undefined;
@@ -422,6 +423,7 @@
 	$effect(() => {
 		// Keep the amount being authorized visible until this attempt finishes.
 		if (step !== 'idle') return;
+		void quoteTick;
 		const url = crossingUrl;
 		const s = source;
 		const due = split?.total;
@@ -452,6 +454,7 @@
 	// Quote a single gasless EIP-3009 payment on this network when a router is available (non-upgrade).
 	$effect(() => {
 		if (step !== 'idle') return;
+		void quoteTick;
 		const url = directUrl;
 		const n = net;
 		const due = split?.total;
@@ -522,6 +525,17 @@
 
 	$effect(() => {
 		if (link?.kind === 'browser' && link.accounts.length === 0) switchWallet();
+	});
+
+	let previousPayer = '';
+	$effect(() => {
+		const who = payer ?? '';
+		if (previousPayer && who && previousPayer !== who) {
+			error = '';
+			userPickedNetwork = false;
+			copiedAddr = false;
+		}
+		previousPayer = who;
 	});
 
 	// Count elapsed seconds while a cross-chain payment is settling so the user knows it is actively progressing.
@@ -1573,10 +1587,15 @@
 						useGaslessHere && directQuoteIssue && !(decision && 'blocked' in decision)}
 					{#if (source && crossingIssue) || directBlockedNote || (source && !pending && (accountBlocked || (contractAccount && account !== undefined))) || forSomeoneElse || isShort}
 						<div class="alerts">
-							{#if source && crossingIssue}
-								<p class="small warn">{crossingIssue}</p>
-							{:else if directBlockedNote}
-								<p class="small warn">{directQuoteIssue}</p>
+							{#if (source && crossingIssue) || directBlockedNote}
+								<div class="quote-issue">
+									<p class="small warn">
+										{source && crossingIssue ? crossingIssue : directQuoteIssue}
+									</p>
+									<button type="button" class="ghost small" onclick={() => (quoteTick += 1)}
+										>{t('dashboard.retry')}</button
+									>
+								</div>
 							{/if}
 							{#if source && !pending && accountBlocked}
 								<p class="notice warn small">
@@ -1899,6 +1918,21 @@
 	}
 	.alerts > p {
 		margin: 0;
+	}
+	.quote-issue {
+		display: flex;
+		align-items: flex-start;
+		justify-content: space-between;
+		gap: 10px;
+	}
+	.quote-issue p {
+		margin: 0;
+	}
+	.quote-issue button {
+		flex: none;
+		height: 28px;
+		padding: 0 10px;
+		font-size: 12px;
 	}
 	.action-area {
 		margin-top: 14px;

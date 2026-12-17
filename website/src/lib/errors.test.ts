@@ -73,12 +73,12 @@ test('common wallet errors (-32002, insufficient funds, non-4001 rejections) are
 });
 
 test('common wallet errors (-32002, insufficient funds, non-4001 rejections) are localized cleanly', () => {
-	expect(friendly(new WalletRequestError(-32002, 'Request of type eth_requestAccounts already pending'))).toContain(
-		'already open in your wallet'
-	);
-	expect(friendly(new WalletRequestError(-32000, 'insufficient funds for gas * price + value'))).toBe(
-		'Not enough funds for the network fee.'
-	);
+	expect(
+		friendly(new WalletRequestError(-32002, 'Request of type eth_requestAccounts already pending'))
+	).toContain('already open in your wallet');
+	expect(
+		friendly(new WalletRequestError(-32000, 'insufficient funds for gas * price + value'))
+	).toBe('Not enough funds for the network fee.');
 	expect(friendly(new WalletRequestError(-32603, 'User rejected the request'))).toBe(
 		'You cancelled in your wallet.'
 	);

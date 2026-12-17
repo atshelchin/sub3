@@ -70,21 +70,25 @@ fn error_response(error: &ApiError) -> Response {
     response
 }
 
-/// Per-address rate limits (Cloudflare's rate limiting bindings, when configured): reads are generous, the RPC
-/// proxy less so, and sign-in and x402 purchases least. Without the bindings (local development) nothing is limited.
-async fn limit(req: &Request, env: &Scope<'_>, path: &str) -> Option<Response> {
-    let binding = if path.starts_with("/v1/rpc/") {
+fn rate_limit_binding(path: &str, has_payment: bool, is_site_refresh: bool) -> &'static str {
+    if path.starts_with("/v1/rpc/") {
         "LIMIT_RPC"
-    } else if path.starts_with("/v1/x402/") {
-        // A settlement costs the relayer gas.
+    } else if path.starts_with("/v1/x402/") && has_payment {
+        // Only a submitted payment can cost the relayer gas; read-only quotes use LIMIT_READ.
         "LIMIT_PAY"
-    } else if path.starts_with("/v1/auth/")
-        || (path == "/v1/sites" && req.url().ok().is_some_and(|u| query(&u, "refresh").as_deref() == Some("1")))
-    {
+    } else if path.starts_with("/v1/auth/") || (path == "/v1/sites" && is_site_refresh) {
         "LIMIT_AUTH"
     } else {
         "LIMIT_READ"
-    };
+    }
+}
+
+/// Per-address rate limits (Cloudflare's rate limiting bindings, when configured): reads are generous, the RPC
+/// proxy less so, and sign-in and x402 purchases least. Without the bindings (local development) nothing is limited.
+async fn limit(req: &Request, env: &Scope<'_>, path: &str) -> Option<Response> {
+    let has_payment = req.headers().get(x402::PAYMENT_SIGNATURE).ok().flatten().is_some();
+    let is_site_refresh = path == "/v1/sites" && req.url().ok().is_some_and(|u| query(&u, "refresh").as_deref() == Some("1"));
+    let binding = rate_limit_binding(path, has_payment, is_site_refresh);
     let limiter = env.env().rate_limiter(binding).ok()?;
     let address = req.headers().get("CF-Connecting-IP").ok().flatten().unwrap_or_default();
     // A limiter that cannot answer does not stop the request, but it must not fail silently either.
@@ -1211,4 +1215,21 @@ where
         }
     }
     Ok(response)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::rate_limit_binding;
+
+    #[test]
+    fn read_only_x402_quotes_use_read_rate_limit() {
+        assert_eq!(rate_limit_binding("/v1/x402/acme/app/pro", false, false), "LIMIT_READ");
+        assert_eq!(rate_limit_binding("/v1/x402/acme/app/pro", true, false), "LIMIT_PAY");
+        assert_eq!(rate_limit_binding("/v1/x402/fund", false, false), "LIMIT_READ");
+        assert_eq!(rate_limit_binding("/v1/x402/fund", true, false), "LIMIT_PAY");
+        assert_eq!(rate_limit_binding("/v1/rpc/5042", false, false), "LIMIT_RPC");
+        assert_eq!(rate_limit_binding("/v1/auth/verify", false, false), "LIMIT_AUTH");
+        assert_eq!(rate_limit_binding("/v1/sites", false, true), "LIMIT_AUTH");
+        assert_eq!(rate_limit_binding("/v1/sites", false, false), "LIMIT_READ");
+    }
 }

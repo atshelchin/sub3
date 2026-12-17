@@ -26,6 +26,15 @@
 	let dialog: HTMLDialogElement;
 	// The form starts from the item as it was when the dialog opened.
 	let draft = $state<ItemDraft>(untrack(() => ({ ...item })));
+	let attempted = $state(false);
+	const edited = $derived(
+		draft.name !== item.name ||
+			draft.key !== item.key ||
+			draft.price !== item.price ||
+			draft.level !== item.level ||
+			draft.credits !== item.credits ||
+			draft.active !== item.active
+	);
 
 	function setKind(kind: Kind) {
 		const fresh = newItem(kind, Number(draft.level) || 1);
@@ -68,6 +77,7 @@
 
 	function submit(event: SubmitEvent) {
 		event.preventDefault();
+		attempted = true;
 		if (issues.length || !changed) return;
 		onsave({ ...draft, key: draftKey(draft), name: draft.name.trim() });
 	}
@@ -188,7 +198,7 @@
 			><input type="checkbox" bind:checked={draft.active} />{t('dashboard.editorOnSale')}</label
 		>
 
-		{#if issues.length && draft.name}
+		{#if issues.length && (attempted || edited)}
 			<ul class="issues small">
 				{#each issues as issue (issue)}<li>{issue}</li>{/each}
 			</ul>
@@ -198,7 +208,7 @@
 
 		<footer class="row">
 			<button type="button" onclick={() => dialog.close()}>{t('dashboard.editorCancel')}</button>
-			<button type="submit" class="primary" disabled={issues.length > 0 || !changed}
+			<button type="submit" class="primary" disabled={!changed}
 				>{t(creating ? 'dashboard.editorAdd' : 'dashboard.editorSave')}</button
 			>
 		</footer>
