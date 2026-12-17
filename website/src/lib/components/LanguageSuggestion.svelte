@@ -4,7 +4,13 @@
 	// the content pages; the hosted pages follow the integrator's ?lang=.
 	import { onMount } from 'svelte';
 	import { page } from '$app/state';
-	import { loadMessages, locale, preferredLocale, type Locale } from '#lib/i18n/index.ts';
+	import {
+		loadMessages,
+		locale,
+		preferredLocale,
+		saveLocale,
+		type Locale
+	} from '#lib/i18n/index.ts';
 	import { contentPathOf, localHref } from '#lib/i18n/links.ts';
 	import type { ResolvedPathname } from '$app/types';
 
@@ -49,7 +55,12 @@
 {#if offer}
 	<aside class="suggestion" lang={offer.lang}>
 		<span>{offer.text}</span>
-		<a href={offer.href} hreflang={offer.lang} data-sveltekit-reload>{offer.action}</a>
+		<a
+			href={offer.href}
+			hreflang={offer.lang}
+			data-sveltekit-reload
+			onclick={() => offer && saveLocale(offer.lang)}>{offer.action}</a
+		>
 		<button type="button" onclick={dismiss}>{offer.dismiss}</button>
 	</aside>
 {/if}

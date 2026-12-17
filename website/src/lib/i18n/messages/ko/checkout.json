@@ -156,5 +156,6 @@
 	"payQuoting": "견적 조회 중…",
 	"payCheckingBalance": "잔액 확인 중…",
 	"viewPurchases": "내 구매 내역 보기",
-	"visitMerchant": "{host} 로 이동"
+	"visitMerchant": "{host} 로 이동",
+	"directRefunded": "이 상품을 구매할 수 없어 결제 금액이 {here}의 지갑으로 전액 반환되었습니다."
 }

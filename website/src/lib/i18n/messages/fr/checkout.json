@@ -172,5 +172,6 @@
 	"payQuoting": "Calcul du devis…",
 	"payCheckingBalance": "Vérification du solde…",
 	"viewPurchases": "Voir mes achats",
-	"visitMerchant": "Aller sur {host}"
+	"visitMerchant": "Aller sur {host}",
+	"directRefunded": "Cet achat n’a pas pu aboutir ; votre paiement a été intégralement renvoyé vers votre portefeuille sur {here}."
 }

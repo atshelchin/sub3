@@ -156,5 +156,6 @@
 	"payQuoting": "Đang lấy báo giá…",
 	"payCheckingBalance": "Đang kiểm tra số dư…",
 	"viewPurchases": "Xem mục đã mua",
-	"visitMerchant": "Tới {host}"
+	"visitMerchant": "Tới {host}",
+	"directRefunded": "Không thể mua mục này nữa nên khoản thanh toán đã được hoàn lại toàn bộ về ví của bạn trên {here}."
 }

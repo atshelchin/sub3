@@ -247,5 +247,11 @@
 		"other": "Carrying USDC from {from} to {to} · usually 15–30s ({count}s)"
 	},
 	"fundCrossArrived": "{amount} {symbol} arrived on {network} — you can register now.",
-	"fundCrossSmartBlocked": "This wallet is a different smart account on {here} and {from}. Fund {here} manually with {symbol} instead."
+	"fundCrossSmartBlocked": "This wallet is a different smart account on {here} and {from}. Fund {here} manually with {symbol} instead.",
+	"balanceLineNeedGas": "Your balance: {balance} {symbol} — add a little more {symbol} on {network} for transaction gas.",
+	"lowGasTitle": "Low gas on {network}",
+	"lowGasDesc": "Your balance is {balance} {symbol}. {network} uses {symbol} for transaction gas, so creating products or saving changes needs a small balance there.",
+	"fundGasTitle": "Top up {network} gas from another chain",
+	"fundGasDesc": "Move {receive} {symbol} to your {network} wallet for gas with one gasless signature.",
+	"fundGasArrived": "{amount} {symbol} arrived on {network} — you can submit your changes now."
 }

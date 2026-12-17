@@ -4,7 +4,7 @@
 	// their query parameters and switch ?lang= in-place without reloading active wallet/session state.
 	import { page } from '$app/state';
 	import type { ResolvedPathname } from '$app/types';
-	import { locale, LOCALES, NATIVE_NAME, t } from '#lib/i18n/index.ts';
+	import { locale, LOCALES, NATIVE_NAME, saveLocale, t } from '#lib/i18n/index.ts';
 	import { APP_ROUTES, appHref, contentPathOf, localHref, type AppPath } from '#lib/i18n/links.ts';
 
 	let { align = 'end' }: { align?: 'end' | 'center' } = $props();
@@ -52,6 +52,7 @@
 					aria-current={l === current ? 'true' : undefined}
 					data-sveltekit-reload={isApp ? undefined : ''}
 					onclick={() => {
+						saveLocale(l);
 						if (menu) menu.open = false;
 					}}>{NATIVE_NAME[l]}</a
 				>

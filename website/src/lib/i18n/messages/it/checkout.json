@@ -172,5 +172,6 @@
 	"payQuoting": "Calcolo quota…",
 	"payCheckingBalance": "Controllo saldo…",
 	"viewPurchases": "Vedi i miei acquisti",
-	"visitMerchant": "Vai su {host}"
+	"visitMerchant": "Vai su {host}",
+	"directRefunded": "Non è stato più possibile completare l’acquisto, quindi il pagamento è stato restituito per intero al tuo wallet su {here}."
 }

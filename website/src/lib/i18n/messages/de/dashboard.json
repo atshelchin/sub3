@@ -247,5 +247,11 @@
 		"other": "USDC wird von {from} nach {to} übertragen · meist 15–30 s ({count} s)"
 	},
 	"fundCrossArrived": "{amount} {symbol} auf {network} eingetroffen — Sie können sich jetzt registrieren.",
-	"fundCrossSmartBlocked": "Dieses Smart Account unterscheidet sich auf {here} und {from}. Bitte laden Sie {here} direkt mit {symbol} auf."
+	"fundCrossSmartBlocked": "Dieses Smart Account unterscheidet sich auf {here} und {from}. Bitte laden Sie {here} direkt mit {symbol} auf.",
+	"balanceLineNeedGas": "Dein Guthaben: {balance} {symbol} — füge etwas mehr {symbol} auf {network} für das Transaktions-Gas hinzu.",
+	"lowGasTitle": "Wenig Gas auf {network}",
+	"lowGasDesc": "Dein Guthaben beträgt {balance} {symbol}. {network} nutzt {symbol} für Transaktionsgebühren; zum Erstellen von Produkten oder Speichern von Änderungen wird dort ein kleiner Betrag benötigt.",
+	"fundGasTitle": "{network}-Gas von einer anderen Chain auffüllen",
+	"fundGasDesc": "Sende {receive} {symbol} mit einer gasfreien Signatur als Gas an deine Wallet auf {network}.",
+	"fundGasArrived": "{amount} {symbol} auf {network} eingetroffen — du kannst deine Änderungen jetzt absenden."
 }

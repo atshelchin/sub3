@@ -106,6 +106,21 @@ export function preferredLocale(languages: readonly string[]): Locale | undefine
 	return undefined;
 }
 
+/**
+ * Resolves an app page's locale: an explicit `?lang=` always wins (`auto` reads browser languages; unknown falls
+ * back to English per INTERFACES.md §3.1). When `?lang=` is omitted, remembers the user's saved choice or follows
+ * the browser's languages before falling back to English.
+ */
+export function resolveAppLocale(
+	asked: string | null,
+	saved: string | null | undefined,
+	browserLanguages: readonly string[]
+): Locale {
+	if (asked === 'auto') return preferredLocale(browserLanguages) ?? DEFAULT_LOCALE;
+	if (asked !== null) return matchLocale(asked) ?? DEFAULT_LOCALE;
+	return matchLocale(saved) ?? preferredLocale(browserLanguages) ?? DEFAULT_LOCALE;
+}
+
 /** The prerender entries of a content page: one per language that has a prefix (English is crawled from the root). */
 export const localeEntries = () =>
 	LOCALES.filter((l) => l !== 'en').map((l) => ({ lang: segmentOf(l) }));

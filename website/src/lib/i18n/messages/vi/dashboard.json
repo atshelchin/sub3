@@ -241,5 +241,11 @@
 		"other": "Đang chuyển USDC từ {from} sang {to} · thường mất 15–30s ({count}s)"
 	},
 	"fundCrossArrived": "{amount} {symbol} đã tới {network} — bạn có thể đăng ký ngay.",
-	"fundCrossSmartBlocked": "Ví thông minh này có địa chỉ khác nhau trên {here} và {from}. Hãy nạp {symbol} trực tiếp vào {here}."
+	"fundCrossSmartBlocked": "Ví thông minh này có địa chỉ khác nhau trên {here} và {from}. Hãy nạp {symbol} trực tiếp vào {here}.",
+	"balanceLineNeedGas": "Số dư hiện tại: {balance} {symbol} — hãy thêm một ít {symbol} trên {network} để trả phí gas giao dịch.",
+	"lowGasTitle": "Thiếu phí gas trên {network}",
+	"lowGasDesc": "Số dư của bạn là {balance} {symbol}. {network} dùng {symbol} để trả phí gas giao dịch, nên việc tạo sản phẩm hoặc lưu thay đổi cần có một khoản dư nhỏ.",
+	"fundGasTitle": "Nạp phí gas {network} từ mạng khác",
+	"fundGasDesc": "Chuyển {receive} {symbol} vào ví {network} để trả phí gas chỉ với một lần ký không tốn gas.",
+	"fundGasArrived": "{amount} {symbol} đã đến {network} — bạn có thể gửi thay đổi ngay bây giờ."
 }

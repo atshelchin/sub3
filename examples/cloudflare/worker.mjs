@@ -73,7 +73,8 @@ export default {
 		const sandboxPath = networksOf(env) && env.SUB3_SANDBOX_PATH;
 		let environment;
 		if (sandboxPath && (url.pathname === sandboxPath || url.pathname.startsWith(`${sandboxPath}/`))) {
-			if (url.pathname === sandboxPath) return Response.redirect(`${url.origin}${sandboxPath}/`, 301);
+			if (url.pathname === sandboxPath)
+				return Response.redirect(`${url.origin}${sandboxPath}/${url.search}`, 301);
 			environment = 'sandbox';
 			url.pathname = url.pathname.slice(sandboxPath.length);
 		}

@@ -160,5 +160,6 @@
 	"payQuoting": "Getting quote…",
 	"payCheckingBalance": "Checking balance…",
 	"viewPurchases": "View my purchases",
-	"visitMerchant": "Go to {host}"
+	"visitMerchant": "Go to {host}",
+	"directRefunded": "This could no longer be bought, so your payment was returned to your wallet on {here}."
 }

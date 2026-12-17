@@ -180,5 +180,6 @@
 	"payQuoting": "Запрос расчёта…",
 	"payCheckingBalance": "Проверка баланса…",
 	"viewPurchases": "Мои покупки",
-	"visitMerchant": "Перейти на {host}"
+	"visitMerchant": "Перейти на {host}",
+	"directRefunded": "Покупку уже нельзя оформить, поэтому платёж полностью вернулся на ваш кошелёк в сети {here}."
 }

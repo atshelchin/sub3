@@ -241,5 +241,11 @@
 		"other": "Mengirim USDC dari {from} ke {to} · biasanya 15–30 dtk ({count} dtk)"
 	},
 	"fundCrossArrived": "{amount} {symbol} telah tiba di {network} — Anda bisa mendaftar sekarang.",
-	"fundCrossSmartBlocked": "Smart account ini berbeda di {here} dan {from}. Isi {symbol} ke {here} secara manual."
+	"fundCrossSmartBlocked": "Smart account ini berbeda di {here} dan {from}. Isi {symbol} ke {here} secara manual.",
+	"balanceLineNeedGas": "Saldo Anda: {balance} {symbol} — tambahkan sedikit {symbol} lagi di {network} untuk gas transaksi.",
+	"lowGasTitle": "Gas rendah di {network}",
+	"lowGasDesc": "Saldo Anda {balance} {symbol}. {network} menggunakan {symbol} untuk gas transaksi, jadi membuat produk atau menyimpan perubahan memerlukan sedikit saldo di sana.",
+	"fundGasTitle": "Isi gas {network} dari jaringan lain",
+	"fundGasDesc": "Pindahkan {receive} {symbol} ke dompet {network} Anda untuk gas dengan satu tanda tangan tanpa gas.",
+	"fundGasArrived": "{amount} {symbol} telah tiba di {network} — Anda dapat mengirim perubahan sekarang."
 }

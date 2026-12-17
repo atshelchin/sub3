@@ -7,7 +7,7 @@
 // AGENT_KEY is the key of a wallet made for this agent, holding only what it may spend: USDC on Arc (on the
 // sandbox, free test USDC from https://faucet.circle.com). MAX_PRICE is the most it pays at once, in dollars
 // (default 1). AGENT_NETWORK is the chain id of another network to pay on, where sub3 offers one (84532: USDC
-// on Base Sepolia). x402 purchases are a preview on the sandbox: https://sub3.dev/llms.txt.
+// on Base Sepolia). Works wherever GET /v1/network returns a router (sandbox and production): https://sub3.dev/llms.txt.
 import { randomUUID } from 'node:crypto';
 import { resolve } from 'node:path';
 import { setTimeout as sleep } from 'node:timers/promises';
@@ -55,27 +55,84 @@ export async function signIn(api, origin, account) {
 // says the money is on its way from another network, and a 429 that sub3 takes no more payments this minute:
 // the same signed payment is sent again, which is safe because an order is bought at most once. Never sign a
 // new one.
-export async function buy(url, account, maxPrice, { wait = 2000 } = {}) {
-	let payment; // the PAYMENT-SIGNATURE header as the client sent it
-	const pay = wrapFetchWithPaymentFromConfig(
-		(input, init) => {
-			const request = new Request(input, init);
-			payment = request.headers.get('PAYMENT-SIGNATURE') ?? payment;
-			return fetch(request);
-		},
-		{
-			schemes: [{ network: 'eip155:*', client: new ExactEvmScheme(account) }],
-			spendControls: { maxAmountPerPayment: `$${maxPrice}` }
+export async function buy(
+	url,
+	account,
+	maxPrice,
+	{ wait = 2000, maxAttempts = 60, payment: savedPayment, onSigned } = {}
+) {
+	let payment = savedPayment; // the PAYMENT-SIGNATURE header as the client sent it
+	let response;
+	if (payment) {
+		response = await fetch(url, { headers: { 'PAYMENT-SIGNATURE': payment } });
+	} else {
+		let lastAccepts;
+		const pay = wrapFetchWithPaymentFromConfig(
+			async (input, init) => {
+				const request = new Request(input, init);
+				const signed = request.headers.get('PAYMENT-SIGNATURE');
+				if (signed && signed !== payment) {
+					payment = signed;
+					onSigned?.(payment, request.url || url);
+				}
+				const res = await fetch(request);
+				if (res.status === 402 && !payment) {
+					const clone = res.clone();
+					const body = await clone.json().catch(() => null);
+					if (Array.isArray(body?.accepts)) lastAccepts = body.accepts;
+				}
+				return res;
+			},
+			{
+				schemes: [{ network: 'eip155:*', client: new ExactEvmScheme(account) }],
+				spendControls: { maxAmountPerPayment: `$${maxPrice}` }
+			}
+		);
+		try {
+			response = await pay(url);
+		} catch (err) {
+			const over = lastAccepts?.find((o) => Number(o.amount) / 1e6 > maxPrice);
+			if (!payment && over) {
+				const dollars = (Number(over.amount) / 1e6).toFixed(6).replace(/\.?0+$/, '');
+				throw new Error(
+					`Quote ($${dollars} on ${over.network}) exceeds maxPrice ($${maxPrice}); raise MAX_PRICE to cover the item price and cross-chain relay fee`,
+					{ cause: err }
+				);
+			}
+			throw err;
 		}
-	);
-	let response = await pay(url);
-	for (let attempt = 0; [202, 429, 502].includes(response.status) && payment && attempt < 10; attempt++) {
-		await sleep(wait);
+	}
+	for (
+		let attempt = 0;
+		[202, 429, 502].includes(response.status) && payment && attempt < maxAttempts;
+		attempt++
+	) {
+		let delay = wait;
+		if (wait >= 1000) {
+			const retryAfter = Number(response.headers.get('Retry-After'));
+			if (Number.isFinite(retryAfter) && retryAfter > 0) {
+				delay = Math.min(Math.max(retryAfter * 1000, wait), 15_000);
+			}
+		}
+		await sleep(delay);
 		response = await fetch(url, { headers: { 'PAYMENT-SIGNATURE': payment } });
 	}
 	const answer = await response.json().catch(() => ({}));
-	if (response.status !== 200)
-		throw new Error(`Not bought (${response.status} ${answer.code ?? ''}): ${answer.error ?? ''}`);
+	if (response.status !== 200) {
+		const retryable = [202, 429].includes(response.status) || response.status >= 500;
+		const hint =
+			payment && retryable
+				? ' — do not sign a new payment; retry with this PAYMENT-SIGNATURE'
+				: '';
+		const err = new Error(
+			`Not bought (${response.status} ${answer.code ?? ''}): ${answer.error ?? ''}${hint}`
+		);
+		if (payment) {
+			err.payment = payment;
+			err.url = url;
+		}
+		throw err;
+	}
 	return answer;
 }
 
@@ -83,7 +140,12 @@ export async function buy(url, account, maxPrice, { wait = 2000 } = {}) {
 // purchase links, buys the cheapest pack within `maxPrice`, for this wallet, and tries again. It pays at most
 // once: after a purchase, or while the app reports payments still confirming, it waits instead. `network` is
 // the chain id of the network to pay on when it is not sub3's own: the link then offers that one first.
-export async function run(app, account, text, { maxPrice = 1, network, wait = 3000, log = () => {} } = {}) {
+export async function run(
+	app,
+	account,
+	text,
+	{ maxPrice = 1, network, wait = 3000, log = () => {}, payment, onSigned } = {}
+) {
 	const at = (path) => new URL(path, app.endsWith('/') ? app : `${app}/`).href;
 	const config = await (await fetch(at('api/config'))).json();
 	const token = await signIn(config.api ?? config.site, new URL(app).origin, account);
@@ -116,7 +178,7 @@ export async function run(app, account, text, { maxPrice = 1, network, wait = 30
 		log(`Out of credits: buying ${offer.name} for $${offer.price}`);
 		const link = new URL(offer.url);
 		if (network) link.searchParams.set('network', String(network));
-		receipt = await buy(link.href, account, maxPrice);
+		receipt = await buy(link.href, account, maxPrice, { payment, onSigned });
 	}
 	throw new Error(
 		receipt
@@ -132,13 +194,30 @@ if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.ur
 		process.exit(2);
 	}
 	const account = privateKeyToAccount(process.env.AGENT_KEY);
+	const network = process.env.AGENT_NETWORK || undefined;
+	const maxPrice =
+		process.env.MAX_PRICE !== undefined
+			? Number(process.env.MAX_PRICE)
+			: network
+				? 1.1
+				: 1;
 	console.log(`Agent ${account.address}`);
-	const { result, receipt } = await run(app, account, text, {
-		maxPrice: Number(process.env.MAX_PRICE ?? 1),
-		network: process.env.AGENT_NETWORK,
-		log: console.log
-	});
-	if (receipt)
-		console.log(`Bought ${receipt.item}: ${receipt.credits} credits for $${receipt.amount}`);
-	console.log(result);
+	try {
+		const { result, receipt } = await run(app, account, text, {
+			maxPrice,
+			network,
+			payment: process.env.PAYMENT_SIGNATURE,
+			log: console.log
+		});
+		if (receipt)
+			console.log(`Bought ${receipt.item}: ${receipt.credits} credits for $${receipt.amount}`);
+		console.log(result);
+	} catch (err) {
+		if (err?.payment) {
+			console.error(
+				`Payment already signed. To recover without double-paying, rerun with:\nPAYMENT_SIGNATURE=${err.payment}`
+			);
+		}
+		throw err;
+	}
 }

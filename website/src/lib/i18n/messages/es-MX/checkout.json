@@ -172,5 +172,6 @@
 	"payQuoting": "Obteniendo cotización…",
 	"payCheckingBalance": "Consultando saldo…",
 	"viewPurchases": "Ver mis compras",
-	"visitMerchant": "Ir a {host}"
+	"visitMerchant": "Ir a {host}",
+	"directRefunded": "Ya no se pudo completar la compra, así que tu pago se devolvió íntegro a tu billetera en {here}."
 }

@@ -134,17 +134,48 @@
 		].filter((x): x is string => !!x)
 	);
 	const me = $derived((link?.accounts[0] ?? '') as Address);
+	const handle = $derived(merchant?.record.handle ?? '');
+	const isOwner = $derived(!!merchant && merchant.record.owner.toLowerCase() === me.toLowerCase());
 	const dec = $derived(net?.decimals ?? 6);
-	const fundTarget = $derived(fee !== undefined ? fee + 10n ** BigInt(dec) : undefined);
-	const regShort = $derived(fee !== undefined && balance !== undefined && balance < fee);
+	const GAS_MIN = $derived(5n * 10n ** BigInt(Math.max(0, dec - 2)));
+	const regNeedFee = $derived(fee !== undefined && balance !== undefined && balance < fee);
+	const regNeedGas = $derived(
+		fee !== undefined && balance !== undefined && balance >= fee && balance < fee + GAS_MIN
+	);
+	const regNoGasAtAll = $derived(
+		fee !== undefined && fee > 0n && balance !== undefined && balance <= fee
+	);
+	const regShort = $derived(regNeedFee || regNeedGas);
 	const regSources = $derived(net?.router && (net.sources ?? []).length ? (net.sources ?? []) : []);
+	const lowGas = $derived.by(
+		() =>
+			!!link &&
+			!!net &&
+			link.kind !== 'local' &&
+			balance !== undefined &&
+			balance < GAS_MIN &&
+			(view === 'new-product' || ((view === 'merchant' || view === 'product') && isOwner))
+	);
+	const fundPurpose = $derived.by<'register' | 'gas'>(() =>
+		view === 'register' && regNeedFee ? 'register' : 'gas'
+	);
+	const fundActive = $derived.by(() => (view === 'register' && regShort) || lowGas);
+	const fundTarget = $derived(
+		fundPurpose === 'register'
+			? fee !== undefined
+				? fee + 10n ** BigInt(dec)
+				: undefined
+			: 10n ** BigInt(dec)
+	);
 	const fundedSources = $derived.by(() => {
 		if (!regSources.length || fundTarget === undefined) return [];
 		return regSources
 			.filter((s) => {
 				const b = sourceBalances[s.chainId];
 				const pendingHere =
-					net && me ? !!rememberedPayment(`fund:${net.chainId}:${me}:${s.chainId}`) : false;
+					net && me
+						? !!rememberedPayment(`fund:${fundPurpose}:${net.chainId}:${me}:${s.chainId}`)
+						: false;
 				return pendingHere || (b !== undefined && b >= fundTarget + BigInt(s.relayFee));
 			})
 			.sort((a, b) => {
@@ -155,11 +186,13 @@
 	});
 	const chosenFundSource = $derived(fundedSources[fundSourceIdx] ?? fundedSources[0]);
 	const fundEndpoint = $derived(
-		chosenFundSource && me ? fundUrl(me, chosenFundSource.chainId) : ''
+		chosenFundSource && me ? fundUrl(me, chosenFundSource.chainId, fundPurpose) : ''
 	);
 	const activeFundQuote = $derived(fundQuote?.url === fundEndpoint ? fundQuote : undefined);
 	const fundKey = $derived(
-		net && me && chosenFundSource ? `fund:${net.chainId}:${me}:${chosenFundSource.chainId}` : ''
+		net && me && chosenFundSource
+			? `fund:${fundPurpose}:${net.chainId}:${me}:${chosenFundSource.chainId}`
+			: ''
 	);
 	const fundAccountBlocked = $derived(
 		fundAccount === 'different' || (fundAccount === 'one-side' && link?.kind !== 'vela')
@@ -261,9 +294,9 @@
 		};
 	});
 
-	// Scan source chain USDC balances when registering with insufficient Arc balance.
+	// Scan source chain USDC balances when registering short or low on Arc gas.
 	$effect(() => {
-		if (view !== 'register' || !net || !me || !regShort || !regSources.length) return;
+		if (!fundActive || !net || !me || !regSources.length) return;
 		const who = me;
 		const srcs = regSources;
 		void sourceBalanceTick;
@@ -286,8 +319,7 @@
 
 	$effect(() => {
 		if (
-			view !== 'register' ||
-			!regShort ||
+			!fundActive ||
 			!fundEndpoint ||
 			!chosenFundSource ||
 			fundTarget === undefined ||
@@ -320,7 +352,7 @@
 		const who = me;
 		fundAccount = undefined;
 		fundSameAddress = false;
-		if (view !== 'register' || !regShort || !s || !n || !who) return;
+		if (!fundActive || !s || !n || !who) return;
 		let cancelled = false;
 		accountOn(n, s, who)
 			.then((a) => {
@@ -354,6 +386,7 @@
 		merchant = undefined;
 		detail = undefined;
 		view = 'merchants';
+		fundSuccess = '';
 		error = '';
 		setHash('');
 	}
@@ -361,6 +394,7 @@
 	function goMerchant() {
 		detail = undefined;
 		view = 'merchant';
+		fundSuccess = '';
 		error = '';
 		if (merchant) setHash(`m/${encodeURIComponent(merchant.record.handle)}`);
 	}
@@ -407,9 +441,6 @@
 		if ((await netReady) && me) await refresh();
 	}
 
-	const handle = $derived(merchant?.record.handle ?? '');
-	const isOwner = $derived(!!merchant && merchant.record.owner.toLowerCase() === me.toLowerCase());
-
 	async function linked(l: WalletLink) {
 		if (l.kind !== 'browser') forgetBrowserWallet();
 		link = l;
@@ -438,6 +469,9 @@
 		forgetBrowserWallet();
 		hashRestored = false;
 		link = undefined;
+		balance = undefined;
+		sourceBalances = {};
+		fundSuccess = '';
 		merchants = [];
 		merchant = undefined;
 		detail = undefined;
@@ -450,7 +484,12 @@
 		if (!me || !net) return;
 		const n = net;
 		try {
-			merchants = await loadMerchants(n, me);
+			const [list, bal] = await Promise.all([
+				loadMerchants(n, me),
+				balanceOf(n, me).catch(() => undefined)
+			]);
+			merchants = list;
+			if (bal !== undefined) balance = bal;
 			if (merchant) {
 				merchant = await loadMerchant(n, merchant.merchantId);
 				products = await loadProducts(n, merchant.merchantId);
@@ -508,6 +547,7 @@
 		settings = { payTo: m.record.payTo, url: m.record.url };
 		newOwner = '';
 		domainCheckMsg = '';
+		fundSuccess = '';
 		detail = undefined;
 		products = [];
 		view = 'merchant';
@@ -519,6 +559,7 @@
 	async function openProduct(p: ProductSummary) {
 		if (!net) return;
 		view = 'product';
+		fundSuccess = '';
 		error = '';
 		receipts = [];
 		detail = await loadProduct(net, p.productId);
@@ -622,11 +663,14 @@
 			fundingStep = 'idle';
 			l.close?.();
 			await refreshBalance();
-			fundSuccess = t('dashboard.fundCrossArrived', {
-				amount: money(expectedTarget, dec),
-				symbol: n.symbol,
-				network: n.name
-			});
+			fundSuccess = t(
+				fundPurpose === 'gas' ? 'dashboard.fundGasArrived' : 'dashboard.fundCrossArrived',
+				{
+					amount: money(expectedTarget, dec),
+					symbol: n.symbol,
+					network: n.name
+				}
+			);
 		} catch (e) {
 			fundingStep = 'idle';
 			l.close?.();
@@ -649,14 +693,24 @@
 			return void (error = t('dashboard.handleTaken', { handle: wanted }));
 		}
 		// A payment the balance cannot cover would only fail in the wallet, after the person signed it.
-		const short = (f: bigint) =>
-			balance !== undefined && balance < f
-				? t('dashboard.notEnoughBalance', {
-						symbol: net!.symbol,
-						fee: money(f, dec),
-						balance: money(balance, dec)
-					})
-				: undefined;
+		const short = (f: bigint) => {
+			if (balance === undefined) return undefined;
+			if (balance < f) {
+				return t('dashboard.notEnoughBalance', {
+					symbol: net!.symbol,
+					fee: money(f, dec),
+					balance: money(balance, dec)
+				});
+			}
+			if (f > 0n && balance === f) {
+				return t('dashboard.balanceLineNeedGas', {
+					balance: tokens(balance),
+					symbol: net!.symbol,
+					network: net!.name
+				});
+			}
+			return undefined;
+		};
 		if (fee !== undefined && short(fee)) return void (error = short(fee)!);
 		const n = net;
 		const precheck = async (): Promise<boolean> => {
@@ -819,6 +873,7 @@
 			items: [{ ...newItem('tier', 1), name: t('dashboard.defaultItemName'), price: '5.00' }]
 		};
 		productAttempted = false;
+		fundSuccess = '';
 		error = '';
 		view = 'new-product';
 		if (merchant) setHash(`m/${encodeURIComponent(merchant.record.handle)}/new-product`);
@@ -970,6 +1025,159 @@
 	);
 </script>
 
+{#snippet crossFundControls(n: Network)}
+	{#if fundedSources.length && chosenFundSource && fundTarget !== undefined}
+		<div class="fund-cross">
+			<strong>
+				{t(fundPurpose === 'gas' ? 'dashboard.fundGasTitle' : 'dashboard.fundCrossTitle', {
+					network: n.name
+				})}
+			</strong>
+			<p class="small muted">
+				{#if fundPurpose === 'gas'}
+					{t('dashboard.fundGasDesc', {
+						receive: money(fundTarget, dec),
+						symbol: n.symbol,
+						network: n.name
+					})}
+				{:else}
+					{t('dashboard.fundCrossDesc', {
+						receive: money(fundTarget, dec),
+						fee: money(fee ?? 0n, dec),
+						gas: money(10n ** BigInt(dec), dec),
+						symbol: n.symbol,
+						network: n.name
+					})}
+				{/if}
+			</p>
+			{#if fundedSources.length > 1}
+				<div class="row fund-sources" role="radiogroup">
+					{#each fundedSources as src, i (src.chainId)}
+						<button
+							type="button"
+							role="radio"
+							aria-checked={i === fundSourceIdx}
+							class="small"
+							class:selected={i === fundSourceIdx}
+							disabled={fundingStep !== 'idle'}
+							onclick={() => (fundSourceIdx = i)}
+						>
+							{src.name} ({tokens(sourceBalances[src.chainId] ?? 0n)})
+						</button>
+					{/each}
+				</div>
+			{/if}
+			{#if !fundPending && fundQuoteIssue}
+				<p class="small warn">{fundQuoteIssue}</p>
+			{/if}
+			{#if !fundPending && fundAccountBlocked}
+				<p class="small warn">
+					{t('dashboard.fundCrossSmartBlocked', {
+						here: n.name,
+						from: chosenFundSource.name,
+						symbol: n.symbol
+					})}
+				</p>
+			{:else if !fundPending && fundContractAccount && fundAccount !== undefined}
+				<label class="ack small">
+					<input type="checkbox" bind:checked={fundSameAddress} />
+					{t('checkout.sameAddressAck', { network: n.name })}
+				</label>
+			{/if}
+			{#if fundingStep === 'idle'}
+				<button
+					type="button"
+					class="primary small"
+					onclick={fundFromSource}
+					disabled={!canFundCross}
+				>
+					{#if fundPending}
+						{t('dashboard.fundCrossCheck')}
+					{:else if activeFundQuote}
+						{t('dashboard.fundCrossButton', {
+							pay: money(activeFundQuote.amount, dec),
+							from: chosenFundSource.name,
+							symbol: chosenFundSource.symbol
+						})}
+					{:else}
+						{t('dashboard.fundCrossQuoting', { from: chosenFundSource.name })}
+					{/if}
+				</button>
+			{:else}
+				<p class="small muted fund-progress" role="status">
+					{fundingStep === 'switching'
+						? t('checkout.hintSwitching')
+						: fundingStep === 'signing'
+							? t('dashboard.fundCrossSigning', { from: chosenFundSource.name })
+							: t('dashboard.fundCrossCrossing', {
+									from: chosenFundSource.name,
+									to: n.name,
+									count: fundingSeconds
+								})}
+				</p>
+			{/if}
+		</div>
+	{:else if view === 'register'}
+		<p class="small muted">
+			{#if n.testnet}
+				<!-- eslint-disable-next-line svelte/no-at-html-tags -- our own message; parameters are escaped (rich) -->
+				{@html rich('dashboard.fundTestnet', {
+					symbol: n.symbol,
+					network: n.name,
+					url: FAUCET
+				})}
+			{:else}
+				<!-- eslint-disable-next-line svelte/no-at-html-tags -- our own message; parameters are escaped (rich) -->
+				{@html rich('dashboard.fundMainnet', {
+					fee: money(fee ?? 0n, dec),
+					symbol: n.symbol,
+					network: n.name,
+					url: sandboxDashboard
+				})}
+			{/if}
+		</p>
+	{:else if n.testnet}
+		<p class="small muted">
+			<!-- eslint-disable-next-line svelte/no-at-html-tags -- our own message; parameters are escaped (rich) -->
+			{@html rich('dashboard.fundTestnet', {
+				symbol: n.symbol,
+				network: n.name,
+				url: FAUCET
+			})}
+		</p>
+	{/if}
+	<div class="row fund-actions">
+		<button type="button" class="ghost small" onclick={() => copy(me, 'addr')}>
+			{copied === 'addr'
+				? t('dashboard.copiedAddress')
+				: t('dashboard.copyAddress', { address: shortAddress(me) })}
+		</button>
+		<button type="button" class="ghost small" onclick={refreshBalance} disabled={refreshingBalance}>
+			{refreshingBalance ? t('dashboard.refreshingBalance') : t('dashboard.refreshBalance')}
+		</button>
+	</div>
+{/snippet}
+
+{#snippet lowGasBanner()}
+	{#if fundSuccess}
+		<p class="small good fund-arrived" role="status">{fundSuccess}</p>
+	{:else if lowGas && net}
+		<div class="fund-box" role="status">
+			<p class="small warn">
+				<strong>{t('dashboard.lowGasTitle', { network: net.name, symbol: net.symbol })}</strong>
+			</p>
+			<p class="small muted">
+				{t('dashboard.lowGasDesc', {
+					balance: tokens(balance ?? 0n),
+					symbol: net.symbol,
+					network: net.name
+				})}
+			</p>
+			{@render crossFundControls(net)}
+		</div>
+	{/if}
+{/snippet}
+
 <svelte:head><title>{t('dashboard.pageTitle')}</title></svelte:head>
 
 <main class="page dash">
@@ -1103,7 +1311,6 @@
 	{:else if view === 'register' && net}
 		{@const wantedHandle = reg.handle.trim().toLowerCase()}
 		{@const handleKnownTaken = handleStatus === 'taken' && checkedHandle === wantedHandle}
-		{@const regBalanceShort = fee !== undefined && balance !== undefined && balance < fee}
 		<button class="back" onclick={goMerchants}>{t('dashboard.backToMerchants')}</button>
 		<div class="card stack register">
 			<h2>{t('dashboard.registerTitle')}</h2>
@@ -1160,130 +1367,16 @@
 				<p class="small good fund-arrived" role="status">{fundSuccess}</p>
 			{/if}
 			{#if balance !== undefined}
-				{#if regBalanceShort && fee !== undefined}
+				{#if regShort && fee !== undefined}
 					<div class="fund-box" role="status">
 						<p class="small warn">
-							{t('dashboard.balanceLineShort', {
+							{t(regNeedFee ? 'dashboard.balanceLineShort' : 'dashboard.balanceLineNeedGas', {
 								balance: tokens(balance),
-								symbol: net.symbol
+								symbol: net.symbol,
+								network: net.name
 							})}
 						</p>
-						{#if fundedSources.length && chosenFundSource && fundTarget !== undefined}
-							<div class="fund-cross">
-								<strong>{t('dashboard.fundCrossTitle', { network: net.name })}</strong>
-								<p class="small muted">
-									{t('dashboard.fundCrossDesc', {
-										receive: money(fundTarget, dec),
-										fee: money(fee, dec),
-										gas: money(10n ** BigInt(dec), dec),
-										symbol: net.symbol,
-										network: net.name
-									})}
-								</p>
-								{#if fundedSources.length > 1}
-									<div class="row fund-sources" role="radiogroup">
-										{#each fundedSources as src, i (src.chainId)}
-											<button
-												type="button"
-												role="radio"
-												aria-checked={i === fundSourceIdx}
-												class="small"
-												class:selected={i === fundSourceIdx}
-												disabled={fundingStep !== 'idle'}
-												onclick={() => (fundSourceIdx = i)}
-											>
-												{src.name} ({tokens(sourceBalances[src.chainId] ?? 0n)})
-											</button>
-										{/each}
-									</div>
-								{/if}
-								{#if !fundPending && fundQuoteIssue}
-									<p class="small warn">{fundQuoteIssue}</p>
-								{/if}
-								{#if !fundPending && fundAccountBlocked}
-									<p class="small warn">
-										{t('dashboard.fundCrossSmartBlocked', {
-											here: net.name,
-											from: chosenFundSource.name,
-											symbol: net.symbol
-										})}
-									</p>
-								{:else if !fundPending && fundContractAccount && fundAccount !== undefined}
-									<label class="ack small">
-										<input type="checkbox" bind:checked={fundSameAddress} />
-										{t('checkout.sameAddressAck', { network: net.name })}
-									</label>
-								{/if}
-								{#if fundingStep === 'idle'}
-									<button
-										type="button"
-										class="primary small"
-										onclick={fundFromSource}
-										disabled={!canFundCross}
-									>
-										{#if fundPending}
-											{t('dashboard.fundCrossCheck')}
-										{:else if activeFundQuote}
-											{t('dashboard.fundCrossButton', {
-												pay: money(activeFundQuote.amount, dec),
-												from: chosenFundSource.name,
-												symbol: chosenFundSource.symbol
-											})}
-										{:else}
-											{t('dashboard.fundCrossQuoting', { from: chosenFundSource.name })}
-										{/if}
-									</button>
-								{:else}
-									<p class="small muted fund-progress" role="status">
-										{fundingStep === 'switching'
-											? t('checkout.hintSwitching')
-											: fundingStep === 'signing'
-												? t('dashboard.fundCrossSigning', { from: chosenFundSource.name })
-												: t('dashboard.fundCrossCrossing', {
-														from: chosenFundSource.name,
-														to: net.name,
-														count: fundingSeconds
-													})}
-									</p>
-								{/if}
-							</div>
-						{:else}
-							<p class="small muted">
-								{#if net.testnet}
-									<!-- eslint-disable-next-line svelte/no-at-html-tags -- our own message; parameters are escaped (rich) -->
-									{@html rich('dashboard.fundTestnet', {
-										symbol: net.symbol,
-										network: net.name,
-										url: FAUCET
-									})}
-								{:else}
-									<!-- eslint-disable-next-line svelte/no-at-html-tags -- our own message; parameters are escaped (rich) -->
-									{@html rich('dashboard.fundMainnet', {
-										fee: money(fee, dec),
-										symbol: net.symbol,
-										network: net.name,
-										url: sandboxDashboard
-									})}
-								{/if}
-							</p>
-						{/if}
-						<div class="row fund-actions">
-							<button type="button" class="ghost small" onclick={() => copy(me, 'addr')}>
-								{copied === 'addr'
-									? t('dashboard.copiedAddress')
-									: t('dashboard.copyAddress', { address: shortAddress(me) })}
-							</button>
-							<button
-								type="button"
-								class="ghost small"
-								onclick={refreshBalance}
-								disabled={refreshingBalance}
-							>
-								{refreshingBalance
-									? t('dashboard.refreshingBalance')
-									: t('dashboard.refreshBalance')}
-							</button>
-						</div>
+						{@render crossFundControls(net)}
 					</div>
 				{:else}
 					<div class="row between balance-row">
@@ -1309,7 +1402,7 @@
 			<button
 				class="primary"
 				onclick={register}
-				disabled={!!busy || handleKnownTaken || regBalanceShort}
+				disabled={!!busy || handleKnownTaken || regNeedFee || regNoGasAtAll}
 				>{fee === undefined
 					? t('dashboard.payAndRegisterNoFee')
 					: t('dashboard.payAndRegister', { fee: money(fee, dec) })}</button
@@ -1317,6 +1410,7 @@
 		</div>
 	{:else if view === 'merchant' && merchant}
 		<button class="back" onclick={goMerchants}>{t('dashboard.backToMerchants')}</button>
+		{@render lowGasBanner()}
 		<div class="card stack">
 			<div class="row between">
 				<h2>@{handle}</h2>
@@ -1484,6 +1578,7 @@
 		</details>
 	{:else if view === 'new-product' && merchant}
 		<button class="back" onclick={goMerchant}>← @{handle}</button>
+		{@render lowGasBanner()}
 		<div class="card stack">
 			<h2>{t('dashboard.newProductTitle')}</h2>
 			<div class="two">
@@ -1577,6 +1672,7 @@
 		</div>
 	{:else if view === 'product' && detail && merchant}
 		<button class="back" onclick={goMerchant}>← @{handle}</button>
+		{@render lowGasBanner()}
 		<div class="card stack">
 			<h2>{detail.record.name || detail.record.key}</h2>
 			<div class="small">

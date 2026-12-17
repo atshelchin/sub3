@@ -156,5 +156,6 @@
 	"payQuoting": "見積を取得中…",
 	"payCheckingBalance": "残高を確認中…",
 	"viewPurchases": "購入履歴を見る",
-	"visitMerchant": "{host} へ進む"
+	"visitMerchant": "{host} へ進む",
+	"directRefunded": "この商品は現在購入できないため、お支払いは {here} 上のウォレットに全額返金されました。"
 }

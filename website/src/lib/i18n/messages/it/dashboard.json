@@ -253,5 +253,11 @@
 		"other": "Trasferimento USDC da {from} a {to} · di solito 15–30 s ({count}s)"
 	},
 	"fundCrossArrived": "{amount} {symbol} arrivati su {network} — ora puoi registrarti.",
-	"fundCrossSmartBlocked": "Questo smart account è diverso su {here} e {from}. Ricarica {here} con {symbol} manualmente."
+	"fundCrossSmartBlocked": "Questo smart account è diverso su {here} e {from}. Ricarica {here} con {symbol} manualmente.",
+	"balanceLineNeedGas": "Saldo disponibile: {balance} {symbol} — aggiungi un po’ di {symbol} su {network} per il gas della transazione.",
+	"lowGasTitle": "Gas insufficiente su {network}",
+	"lowGasDesc": "Il tuo saldo è {balance} {symbol}. {network} usa {symbol} per il gas delle transazioni, quindi per creare prodotti o salvare modifiche serve un piccolo saldo su questa rete.",
+	"fundGasTitle": "Ricarica il gas su {network} da un’altra rete",
+	"fundGasDesc": "Trasferisci {receive} {symbol} sul tuo wallet {network} per il gas con una firma senza gas.",
+	"fundGasArrived": "{amount} {symbol} arrivati su {network} — ora puoi inviare le modifiche."
 }

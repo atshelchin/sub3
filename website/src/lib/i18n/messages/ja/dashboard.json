@@ -241,5 +241,11 @@
 		"other": "{from} から {to} へ USDC を転送中 · 通常 15〜30 秒（{count} 秒）"
 	},
 	"fundCrossArrived": "{amount} {symbol} が {network} に到着しました。今すぐ登録できます。",
-	"fundCrossSmartBlocked": "このスマートアカウントは {here} と {from} で異なります。{here} へ直接 {symbol} を入金してください。"
+	"fundCrossSmartBlocked": "このスマートアカウントは {here} と {from} で異なります。{here} へ直接 {symbol} を入金してください。",
+	"balanceLineNeedGas": "残高：{balance} {symbol} — {network} でのガス代として {symbol} をもう少し追加してください。",
+	"lowGasTitle": "{network} のガス代が不足しています",
+	"lowGasDesc": "残高は {balance} {symbol} です。{network} はトランザクションのガス代に {symbol} を使用するため、商品の作成や設定変更には少額の残高が必要です。",
+	"fundGasTitle": "別チェーンから {network} のガス代を補充",
+	"fundGasDesc": "ガス代不要の署名1回で、{receive} {symbol} を {network} ウォレットに送ります。",
+	"fundGasArrived": "{amount} {symbol} が {network} に届きました — 変更を送信できます。"
 }

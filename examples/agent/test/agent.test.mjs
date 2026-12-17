@@ -119,3 +119,89 @@ for (const [status, body] of [
 		assert.equal(receipt.orderId, sub3.state.orders[0].orderId);
 	});
 }
+
+test('resuming buy with a saved PAYMENT-SIGNATURE skips signing and settles the same order', async (t) => {
+	const { sub3, agent } = await fixture(t);
+	let savedHeader;
+	const user = agent.address.toLowerCase();
+	const link = `${sub3.api}/v1/x402/acme/app/taste?user=${user}&network=84532`;
+
+	// Capture signed header on first attempt; simulate immediate timeout (maxAttempts: 0) on 202.
+	let firstCalls = 0;
+	const flaky = createHttpServer(async (req, res) => {
+		const header = req.headers['payment-signature'];
+		const answer = await fetch(sub3.api + req.url, {
+			headers: header ? { 'PAYMENT-SIGNATURE': header } : {}
+		});
+		if (header && ++firstCalls === 1) {
+			res.writeHead(202, { 'content-type': 'application/json', 'retry-after': '5' });
+			res.end('{"code":"crossing","error":"on its way"}');
+			return;
+		}
+		res.writeHead(answer.status, Object.fromEntries(answer.headers));
+		res.end(await answer.text());
+	});
+	await new Promise((done) => flaky.listen(0, '127.0.0.1', done));
+	t.after(() => new Promise((done) => flaky.close(done)));
+
+	const flakyLink = `http://127.0.0.1:${flaky.address().port}/v1/x402/acme/app/taste?user=${user}&network=84532`;
+	await assert.rejects(
+		buy(flakyLink, agent, 1, {
+			wait: 10,
+			maxAttempts: 0,
+			onSigned: (header) => {
+				savedHeader = header;
+			}
+		}),
+		(err) => {
+			assert.equal(err.payment, savedHeader);
+			assert.match(err.message, /do not sign a new payment/);
+			return true;
+		}
+	);
+	assert.ok(savedHeader);
+
+	// Resuming with a non-signing account proves no new EIP-712 signature is requested.
+	const noSignAccount = {
+		address: agent.address,
+		signTypedData: async () => {
+			throw new Error('should not sign again');
+		}
+	};
+	const receipt = await buy(flakyLink, noSignAccount, 1, { wait: 10, payment: savedHeader });
+	assert.equal(sub3.state.orders.length, 1);
+	assert.equal(receipt.orderId, sub3.state.orders[0].orderId);
+});
+
+test('buy reports a clear budget error when a cross-chain quote exceeds maxPrice', async (t) => {
+	const { sub3, agent } = await fixture(t);
+	const server = createHttpServer((_req, res) => {
+		const payload = {
+			x402Version: 2,
+			accepts: [
+				{
+					scheme: 'exact',
+					network: 'eip155:84532',
+					asset: '0x036CbD53842c5426634e7929541eC2318f3dCF7e',
+					amount: '1030000',
+					payTo: '0x2d4DeD1b8E7B77E84C1e2F4Ee8bD2E971a597a21',
+					maxTimeoutSeconds: 300,
+					extra: { name: 'USDC', version: '2' }
+				}
+			]
+		};
+		res.writeHead(402, {
+			'content-type': 'application/json',
+			'PAYMENT-REQUIRED': Buffer.from(JSON.stringify(payload)).toString('base64')
+		});
+		res.end(JSON.stringify(payload));
+	});
+	await new Promise((done) => server.listen(0, '127.0.0.1', done));
+	t.after(() => new Promise((done) => server.close(done)));
+
+	await assert.rejects(
+		buy(`http://127.0.0.1:${server.address().port}/v1/x402/acme/app/pro`, agent, 1, { wait: 10 }),
+		/Quote \(\$1\.03 on eip155:84532\) exceeds maxPrice \(\$1\).*MAX_PRICE.*relay fee/
+	);
+	assert.equal(sub3.state.orders.length, 0);
+});

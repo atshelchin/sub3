@@ -12,6 +12,7 @@ import {
 	paymentHeader,
 	purchaseUrl,
 	quoteCrossing,
+	quoteDirect,
 	rememberedPayment,
 	rememberPayment,
 	sameAccount,
@@ -236,6 +237,60 @@ describe('the endpoint', () => {
 		expect(Object.fromEntries(url.searchParams)).toEqual({
 			user: '0x1111111111111111111111111111111111111111',
 			network: '8453'
+		});
+		const gasUrl = new URL(fundUrl('0x1111111111111111111111111111111111111111', 8453, 'gas'));
+		expect(Object.fromEntries(gasUrl.searchParams)).toEqual({
+			user: '0x1111111111111111111111111111111111111111',
+			network: '8453',
+			purpose: 'gas'
+		});
+	});
+
+	test('quoteDirect picks the native EIP-3009 offer and rejects mismatches or non-402 answers', async () => {
+		const arcNet = { chainId: 5042002, token: accepted.asset.toLowerCase() as Hex };
+		const arcOffer: Accepted = {
+			...accepted,
+			network: 'eip155:5042002',
+			amount: '500000',
+			extra: { name: 'USDC', version: '2', order: { kind: 3, units: 1 } }
+		};
+		vi.stubGlobal(
+			'fetch',
+			vi.fn(async () => answer(402, { accepts: [accepted, arcOffer] }))
+		);
+		const direct = await quoteDirect(quoteUrl, arcNet, 500000n);
+		expect(direct.url).toBe(quoteUrl);
+		expect(direct.accepted).toEqual(arcOffer);
+		expect(direct.amount).toBe(500000n);
+
+		// Rejects when only cross-chain offers (with transfer) exist.
+		vi.stubGlobal(
+			'fetch',
+			vi.fn(async () =>
+				answer(402, { accepts: [{ ...accepted, network: 'eip155:5042002', amount: '500000' }] })
+			)
+		);
+		await expect(quoteDirect(quoteUrl, arcNet, 500000n)).rejects.toMatchObject({
+			code: 'crossing_unavailable'
+		});
+
+		// Rejects amount mismatch.
+		vi.stubGlobal(
+			'fetch',
+			vi.fn(async () => answer(402, { accepts: [arcOffer] }))
+		);
+		await expect(quoteDirect(quoteUrl, arcNet, 500001n)).rejects.toMatchObject({
+			code: 'terms_changed'
+		});
+
+		// Passes through 409 API refusal.
+		vi.stubGlobal(
+			'fetch',
+			vi.fn(async () => answer(409, { error: 'already owned', code: 'already_owned' }))
+		);
+		await expect(quoteDirect(quoteUrl, arcNet, 500000n)).rejects.toMatchObject({
+			status: 409,
+			code: 'already_owned'
 		});
 	});
 

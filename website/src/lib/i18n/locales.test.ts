@@ -1,5 +1,11 @@
 import { describe, expect, it } from 'vitest';
-import { localeOfSegment, matchLocale, preferredLocale, segmentOf } from './locales';
+import {
+	localeOfSegment,
+	matchLocale,
+	preferredLocale,
+	resolveAppLocale,
+	segmentOf
+} from './locales';
 
 describe('languages', () => {
 	it.each([
@@ -44,5 +50,16 @@ describe('languages', () => {
 		expect(localeOfSegment('zh-tw')).toBe('zh-TW');
 		expect(localeOfSegment('en')).toBeUndefined();
 		expect(localeOfSegment('docs')).toBeUndefined();
+	});
+
+	it('resolves app page locale with explicit ?lang= priority, saved fallback, and browser languages', () => {
+		expect(resolveAppLocale('en', 'zh-CN', ['zh-CN'])).toBe('en');
+		expect(resolveAppLocale('ja', 'zh-CN', ['en-US'])).toBe('ja');
+		expect(resolveAppLocale('invalid', 'zh-CN', ['ja'])).toBe('en');
+		expect(resolveAppLocale('auto', 'zh-CN', ['ja-JP', 'en'])).toBe('ja');
+		expect(resolveAppLocale(null, 'en', ['zh-CN'])).toBe('en');
+		expect(resolveAppLocale(null, 'zh-CN', ['en-US'])).toBe('zh-CN');
+		expect(resolveAppLocale(null, null, ['ko-KR', 'en'])).toBe('ko');
+		expect(resolveAppLocale(null, undefined, ['nl-NL'])).toBe('en');
 	});
 });

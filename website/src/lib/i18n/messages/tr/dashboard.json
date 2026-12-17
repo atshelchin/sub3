@@ -247,5 +247,11 @@
 		"other": "USDC {from} ağından {to} ağına taşınıyor · genelde 15–30 sn ({count} sn)"
 	},
 	"fundCrossArrived": "{amount} {symbol} {network} ağına ulaştı — artık kaydolabilirsiniz.",
-	"fundCrossSmartBlocked": "Bu akıllı hesap {here} ve {from} ağlarında farklı. Lütfen {here} ağına doğrudan {symbol} gönderin."
+	"fundCrossSmartBlocked": "Bu akıllı hesap {here} ve {from} ağlarında farklı. Lütfen {here} ağına doğrudan {symbol} gönderin.",
+	"balanceLineNeedGas": "Bakiyeniz: {balance} {symbol} — işlem ücreti (gas) için {network} ağında biraz daha {symbol} ekleyin.",
+	"lowGasTitle": "{network} üzerinde gas yetersiz",
+	"lowGasDesc": "Bakiyeniz {balance} {symbol}. {network}, işlem gas ücreti için {symbol} kullandığından ürün oluşturmak veya değişiklikleri kaydetmek için küçük bir bakiye gerekir.",
+	"fundGasTitle": "Başka bir ağdan {network} gas ekle",
+	"fundGasDesc": "Gas gerektirmeyen tek bir imzayla {network} cüzdanınıza gas için {receive} {symbol} taşıyın.",
+	"fundGasArrived": "{amount} {symbol} {network} ağına ulaştı — değişikliklerinizi şimdi gönderebilirsiniz."
 }

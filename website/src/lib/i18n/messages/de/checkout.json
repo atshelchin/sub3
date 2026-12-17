@@ -164,5 +164,6 @@
 	"payQuoting": "Angebot wird geladen…",
 	"payCheckingBalance": "Guthaben wird geprüft…",
 	"viewPurchases": "Meine Käufe ansehen",
-	"visitMerchant": "Zu {host}"
+	"visitMerchant": "Zu {host}",
+	"directRefunded": "Der Kauf konnte nicht mehr abgeschlossen werden; deine Zahlung wurde vollständig an deine Wallet auf {here} zurückgesendet."
 }

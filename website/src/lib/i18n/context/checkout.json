@@ -136,5 +136,6 @@
 	"payQuoting": "Disabled primary pay button label while fetching a live cross-chain transfer quote.",
 	"payCheckingBalance": "Disabled primary pay button label while checking the connected wallet USDC balance.",
 	"viewPurchases": "Primary CTA button on direct-mode checkout success screen linking to /account for this product.",
-	"visitMerchant": "Secondary CTA button on direct-mode checkout success screen linking out to the merchant website {host}."
+	"visitMerchant": "Secondary CTA button on direct-mode checkout success screen linking out to the merchant website {host}.",
+	"directRefunded": "Error: the purchase on {here} failed, so the signed payment was returned in full to the payer's wallet on {here}. May wrap."
 }

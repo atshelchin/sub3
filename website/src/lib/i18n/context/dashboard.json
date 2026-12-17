@@ -227,5 +227,11 @@
 	"fundCrossSigning": "Progress text while awaiting EIP-3009 signature in wallet on {from}.",
 	"fundCrossCrossing": "Progress text while bridging from {from} to {to} and minting to user wallet on Arc. {count} is elapsed seconds.",
 	"fundCrossArrived": "Green confirmation line once {amount} {symbol} arrived on {network} so user can submit registration.",
-	"fundCrossSmartBlocked": "Warning when a smart account differs on {here} and {from} so cross-chain funding is not offered."
+	"fundCrossSmartBlocked": "Warning when a smart account differs on {here} and {from} so cross-chain funding is not offered.",
+	"balanceLineNeedGas": "Warning line on the registration form when {balance} covers the fee but leaves almost no {symbol} on {network} for transaction gas.",
+	"lowGasTitle": "Heading of the low-gas warning banner shown to merchant owners on create/manage views when Arc USDC is nearly empty.",
+	"lowGasDesc": "Explanation under lowGasTitle noting {balance} {symbol} remains and that {network} uses {symbol} for transaction gas.",
+	"fundGasTitle": "Heading inside the cross-chain $1 gas top-up panel when another chain holds USDC. {network} is Arc.",
+	"fundGasDesc": "Description explaining that one gasless signature moves {receive} {symbol} to the wallet on {network} for gas.",
+	"fundGasArrived": "Green confirmation line after {amount} {symbol} gas top-up arrives on {network}."
 }

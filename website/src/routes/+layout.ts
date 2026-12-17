@@ -6,8 +6,8 @@ import {
 	DEFAULT_LOCALE,
 	loadMessages,
 	localeOfSegment,
-	matchLocale,
-	preferredLocale,
+	resolveAppLocale,
+	savedLocale,
 	type Locale
 } from '#lib/i18n/index.ts';
 import type { LayoutLoad } from './$types';
@@ -15,12 +15,10 @@ import type { LayoutLoad } from './$types';
 export const load: LayoutLoad = async ({ params, route, url }) => {
 	let lang: Locale = DEFAULT_LOCALE;
 	if (route.id && APP_ROUTES.includes(route.id)) {
-		// Only in the browser: prerendering has no query string. `lang=auto`: the browser's own languages.
+		// Only in the browser: prerendering has no query string. Explicit ?lang= always wins; without it,
+		// use the visitor's saved choice or browser language before falling back to English.
 		if (browser) {
-			const asked = url.searchParams.get('lang');
-			lang =
-				(asked === 'auto' ? preferredLocale(navigator.languages) : matchLocale(asked)) ??
-				DEFAULT_LOCALE;
+			lang = resolveAppLocale(url.searchParams.get('lang'), savedLocale(), navigator.languages);
 		}
 	} else {
 		lang = localeOfSegment((params as { lang?: string }).lang) ?? DEFAULT_LOCALE;

@@ -164,5 +164,6 @@
 	"payQuoting": "Teklif alınıyor…",
 	"payCheckingBalance": "Bakiye kontrol ediliyor…",
 	"viewPurchases": "Satın alımlarımı gör",
-	"visitMerchant": "{host} sitesine git"
+	"visitMerchant": "{host} sitesine git",
+	"directRefunded": "Bu ürün artık satın alınamadığı için ödemeniz {here} ağındaki cüzdanınıza iade edildi."
 }

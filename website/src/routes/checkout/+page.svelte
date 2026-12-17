@@ -31,12 +31,14 @@
 		paymentHeader,
 		purchaseUrl,
 		quoteCrossing,
+		quoteDirect,
 		rememberedPayment,
 		rememberPayment,
 		sameAccount,
 		sendPayment,
 		signAuthorization,
 		type Crossing,
+		type DirectQuote,
 		type SameAccount
 	} from '#lib/dapp/crossing.ts';
 	import { balanceOf, getItem, membershipOf, orderOf } from '#lib/contract.ts';
@@ -125,6 +127,11 @@
 	let sameAddress = $state(false);
 	let pending = $state(false);
 	let waiting = $state(false);
+	// Paying on this network with one gasless EIP-3009 signature via Sub3Router (when configured, non-upgrade).
+	let lastDirectQuote: DirectQuote | undefined = $state();
+	let directQuoteIssue = $state('');
+	let directPending = $state(false);
+	let directFallback = $state(false);
 	let paid:
 		| {
 				action: Action;
@@ -297,10 +304,35 @@
 			? sourceBalance !== undefined && !!crossing && sourceBalance >= crossing.amount
 			: balance !== undefined && !!split && balance >= split.total
 	);
+	const orderKey = $derived(
+		net && prod && item && payer
+			? `${net.chainId}:${net.contract}:${payer}:${prod.productId}:${item.itemId}:${beneficiary}:${units}`.toLowerCase()
+			: ''
+	);
+	const crossingKey = $derived(source && orderKey ? `${orderKey}:${source.chainId}` : '');
+	const gaslessHere = $derived(!source && !!net?.router && action !== 'upgrade' && !recoverable);
+	const useGaslessHere = $derived(gaslessHere && !directFallback);
+	const directUrl = $derived(
+		gaslessHere && net && prod && item && payer && beneficiary
+			? purchaseUrl(prod.product, item.key, {
+					user: beneficiary,
+					refund: payer,
+					units: item.kind === 'lifetime' ? 1 : units,
+					chainId: net.chainId
+				})
+			: ''
+	);
+	const directQuote = $derived(lastDirectQuote?.url === directUrl ? lastDirectQuote : undefined);
+	const directKey = $derived(gaslessHere && orderKey ? `${orderKey}:direct` : '');
 	const isShort = $derived(
 		!!link &&
 			((source && !pending && !!action && !!crossing && sourceBalance !== undefined && !enough) ||
-				(!source && !recoverable && !!action && balance !== undefined && !enough))
+				(!source &&
+					!recoverable &&
+					!(useGaslessHere && directPending) &&
+					!!action &&
+					balance !== undefined &&
+					!enough))
 	);
 	const otherFunded = $derived.by(() => {
 		let best: { index: number; opt: (typeof payOptions)[number] } | undefined;
@@ -325,15 +357,11 @@
 						account !== undefined &&
 						!accountBlocked &&
 						(!contractAccount || sameAddress))
-				: recoverable || (!!action && enough && (action !== 'upgrade' || acknowledged)))
+				: useGaslessHere
+					? directPending || (!!action && !!directQuote && enough)
+					: recoverable || (!!action && enough && (action !== 'upgrade' || acknowledged)))
 	);
 	// Not the action: a payment that went through turns a purchase into a renewal, and its retry must find the order.
-	const orderKey = $derived(
-		net && prod && item && payer
-			? `${net.chainId}:${net.contract}:${payer}:${prod.productId}:${item.itemId}:${beneficiary}:${units}`.toLowerCase()
-			: ''
-	);
-	const crossingKey = $derived(source && orderKey ? `${orderKey}:${source.chainId}` : '');
 	const tierChoices = $derived(item?.kind === 'tier' && fixedUnits === null ? [1, 12] : []);
 	// A link can ask for 10, 11, 22… months, which cost as much as the full year or more: the year is offered.
 	const fullYear = $derived(item?.kind === 'tier' ? longerForNoMore(units, MAX_UNITS) : null);
@@ -409,6 +437,46 @@
 			})
 			.catch((e) => {
 				if (!cancelled) crossingIssue = crossingMessage(e);
+			});
+		return () => {
+			cancelled = true;
+		};
+	});
+
+	// Reset fallback only when the direct order inputs change (not when returning to idle after an error).
+	$effect(() => {
+		void directUrl;
+		directFallback = false;
+	});
+
+	// Quote a single gasless EIP-3009 payment on this network when a router is available (non-upgrade).
+	$effect(() => {
+		if (step !== 'idle') return;
+		const url = directUrl;
+		const n = net;
+		const due = split?.total;
+		const key = directKey;
+		lastDirectQuote = undefined;
+		directQuoteIssue = '';
+		directPending = !!key && !!rememberedPayment(key);
+		if (!url || !n || due === undefined || directFallback) return;
+		let cancelled = false;
+		quoteDirect(url, n, due)
+			.then((q) => {
+				if (!cancelled) lastDirectQuote = q;
+			})
+			.catch((e) => {
+				if (cancelled) return;
+				if (
+					!(e instanceof ApiError) ||
+					e.status === 404 ||
+					e.status >= 500 ||
+					e.code === 'crossing_unavailable'
+				) {
+					directFallback = true;
+				} else {
+					directQuoteIssue = crossingMessage(e);
+				}
 			});
 		return () => {
 			cancelled = true;
@@ -508,9 +576,9 @@
 		};
 	});
 
-	/** Why paying from another network did not go through, for the person. */
+	/** Why paying via x402 did not go through, for the person. */
 	function crossingMessage(e: unknown): string {
-		const from = source?.name ?? t('checkout.crossingFallbackFrom');
+		const from = source?.name ?? net?.name ?? t('checkout.crossingFallbackHere');
 		const here = net?.name ?? t('checkout.crossingFallbackHere');
 		if (!(e instanceof ApiError)) return friendly(e);
 		const texts: Record<string, string> = {
@@ -522,10 +590,12 @@
 			}),
 			invalid_payment: t('checkout.crossingInvalidPayment', {
 				from,
-				symbol: source?.symbol ?? 'USDC'
+				symbol: (source ?? net)?.symbol ?? 'USDC'
 			}),
 			factory_not_allowed: t('checkout.crossingFactoryNotAllowed', { from, here }),
-			refunded: t('checkout.crossingRefunded', { here }),
+			refunded: source
+				? t('checkout.crossingRefunded', { here })
+				: t('checkout.directRefunded', { here }),
 			terms_changed: t('checkout.crossingTermsChanged'),
 			item_inactive: t('checkout.crossingItemInactive'),
 			already_owned: t('checkout.crossingAlreadyOwned'),
@@ -706,9 +776,114 @@
 		}
 	}
 
+	/**
+	 * Pays on this network with one gasless EIP-3009 signature via Sub3Router, so buyers with exact USDC
+	 * need no gas and sign once instead of approving and paying in two transactions.
+	 */
+	async function submitDirectGasless() {
+		if (!link || !net || !prod || !item || !site || !payer) return;
+		if (!directPending && (!action || !directQuote)) return;
+		link.prepare?.();
+		error = '';
+		const n = net;
+		const p = prod;
+		const it = item;
+		const who = payer as Address;
+		const user = beneficiary as Address;
+		const count = it.kind === 'lifetime' ? 1 : units;
+		const key = directKey;
+		const context = site;
+		const l = link;
+		try {
+			let payment = rememberedPayment(key);
+			if (!payment) {
+				const quoted = directQuote;
+				if (!quoted || directPending) throw new Error(t('checkout.errorOrderMismatch'));
+				step = 'switching';
+				await ensureChain(l, n);
+				const currentAccounts = ((await l.request('eth_accounts').catch(() => [])) as string[]).map(
+					(a) => a.toLowerCase()
+				);
+				if (currentAccounts.length && !currentAccounts.includes(who))
+					throw new Error(t('checkout.errorOrderMismatch'));
+				if (quoted.url !== directUrl || l.chain !== quoted.accepted.network)
+					throw new Error(t('checkout.errorOrderMismatch'));
+				step = 'signing';
+				const authorization = authorizationFor(
+					quoted.accepted,
+					who,
+					Math.floor(Date.now() / 1000),
+					randomBytes32()
+				);
+				const signature = await signAuthorization(l, quoted.accepted, authorization);
+				payment = {
+					url: quoted.url,
+					header: paymentHeader(quoted.accepted, authorization, signature)
+				};
+				rememberPayment(key, payment);
+				directPending = true;
+			}
+			step = 'confirming';
+			const order = await sendPayment(payment);
+			forgetPayment(key);
+			directPending = false;
+			if (order.user.toLowerCase() !== user || order.units !== count)
+				throw new Error(t('checkout.errorOrderMismatch'));
+			const done = (['purchase', 'renewal', 'upgrade'] as const).find((a) => a === order.action);
+			let until: number | undefined;
+			if (it.kind === 'tier') {
+				const [m] = await membershipOf(n, p.productId, user);
+				until = Number(m.end);
+			}
+			paid = {
+				action: done ?? 'purchase',
+				until,
+				credits: BigInt(order.credits),
+				tx: order.transaction ?? undefined
+			};
+			step = 'done';
+			l.close?.();
+			const result: CheckoutResult = {
+				type: it.kind,
+				action: done ?? 'purchase',
+				product: p.product,
+				productId: p.productId,
+				item: it.key,
+				itemId: it.itemId,
+				user,
+				payer: order.payer,
+				orderId: order.orderId,
+				units: count,
+				txHash: order.transaction,
+				chainId: n.chainId,
+				contract: n.contract
+			};
+			if (context.mode !== 'direct') {
+				delivery = { context, result };
+				returnIn = RETURN_SECONDS;
+				countdown = setInterval(() => {
+					returnIn -= 1;
+					if (returnIn <= 0) returnToSite();
+				}, 1000);
+			}
+		} catch (e) {
+			step = 'idle';
+			if (e instanceof ApiError && e.code !== 'crossing') {
+				forgetPayment(key);
+				directPending = false;
+			}
+			if (e instanceof ApiError && e.code === 'factory_not_allowed') {
+				directFallback = true;
+			}
+			error = crossingMessage(e);
+			await reload();
+		}
+	}
+
 	async function submit() {
 		if (step !== 'idle' || !canPay) return;
 		if (source) return submitCrossing();
+		if (useGaslessHere) return submitDirectGasless();
 		if (!link || !net || !prod || !item || !site || !payer) return;
 		if (!action && !recoverable) return;
 		// A wallet in a window of its own (Vela) opens again, or comes forward, now — in the click, before any await.
@@ -812,12 +987,18 @@
 					['signing', t('checkout.stepSign')],
 					['crossing', t('checkout.stepSend')]
 				]
-			: [
-					['switching', t('checkout.stepNetwork')],
-					['approving', t('checkout.stepApprove')],
-					['paying', t('checkout.stepPay')],
-					['confirming', t('checkout.stepConfirm')]
-				]
+			: useGaslessHere
+				? [
+						['switching', t('checkout.stepNetwork')],
+						['signing', t('checkout.stepSign')],
+						['confirming', t('checkout.stepConfirm')]
+					]
+				: [
+						['switching', t('checkout.stepNetwork')],
+						['approving', t('checkout.stepApprove')],
+						['paying', t('checkout.stepPay')],
+						['confirming', t('checkout.stepConfirm')]
+					]
 	);
 	const stepIndex = $derived(STEPS.findIndex(([s]) => s === step));
 	const stepHint = $derived<Record<string, string>>({
@@ -840,13 +1021,19 @@
 		if (decision && 'blocked' in decision) return undefined;
 		if (accessState === undefined) return t('checkout.payLoading');
 		if (source && !pending && !crossing && !crossingIssue) return t('checkout.payQuoting');
-		if (source ? !pending && sourceBalance === undefined : !recoverable && balance === undefined)
+		if (useGaslessHere && !directPending && !directQuote && !directQuoteIssue)
+			return t('checkout.payQuoting');
+		if (
+			source
+				? !pending && sourceBalance === undefined
+				: !recoverable && !(useGaslessHere && directPending) && balance === undefined
+		)
 			return t('checkout.payCheckingBalance');
 		return undefined;
 	});
 	// An upgrade is paid on this network only, so its total is always known (split is, once the network is).
 	const payLabel = $derived(
-		(source ? pending : recoverable)
+		(source ? pending : useGaslessHere ? directPending : recoverable)
 			? t('checkout.payCheck')
 			: payLoadingReason
 				? payLoadingReason
@@ -1184,7 +1371,7 @@
 							{/if}
 						</strong>
 					</div>
-					{#if source}
+					{#if source || useGaslessHere}
 						<p class="quiet-fact">{t('checkout.factSignature')}</p>
 					{/if}
 					{#if showDetails}
@@ -1245,7 +1432,11 @@
 								{/if}
 								<div>
 									<dt>{t('checkout.networkFee')}</dt>
-									<dd>{source ? t('checkout.networkFeeNone') : t('checkout.networkFeeWallet')}</dd>
+									<dd>
+										{source || useGaslessHere
+											? t('checkout.networkFeeNone')
+											: t('checkout.networkFeeWallet')}
+									</dd>
 								</div>
 								{#if source?.explorer}
 									<div>
@@ -1350,10 +1541,14 @@
 				{/if}
 
 				{#if link}
-					{#if (source && crossingIssue) || (source && !pending && (accountBlocked || (contractAccount && account !== undefined))) || forSomeoneElse || isShort}
+					{@const directBlockedNote =
+						useGaslessHere && directQuoteIssue && !(decision && 'blocked' in decision)}
+					{#if (source && crossingIssue) || directBlockedNote || (source && !pending && (accountBlocked || (contractAccount && account !== undefined))) || forSomeoneElse || isShort}
 						<div class="alerts">
 							{#if source && crossingIssue}
 								<p class="small warn">{crossingIssue}</p>
+							{:else if directBlockedNote}
+								<p class="small warn">{directQuoteIssue}</p>
 							{/if}
 							{#if source && !pending && accountBlocked}
 								<p class="notice warn small">

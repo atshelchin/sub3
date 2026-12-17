@@ -3,10 +3,30 @@
 // built in, the others load when their language is used. Rules for writing them: src/lib/i18n/README.md.
 import { page } from '$app/state';
 import { AREAS, EN, type Area, type Key, type Message } from './catalog';
-import { DEFAULT_LOCALE, type Locale } from './locales';
+import { DEFAULT_LOCALE, matchLocale, type Locale } from './locales';
 
 export * from './locales';
 export type { Key, Message } from './catalog';
+
+const LOCALE_STORAGE_KEY = 'sub3:locale';
+
+/** Reads the visitor's last chosen language from localStorage, if available and supported. */
+export function savedLocale(): Locale | undefined {
+	try {
+		return matchLocale(localStorage.getItem(LOCALE_STORAGE_KEY));
+	} catch {
+		return undefined;
+	}
+}
+
+/** Remembers the visitor's explicit language choice for hosted pages when ?lang= is omitted. */
+export function saveLocale(lang: Locale): void {
+	try {
+		localStorage.setItem(LOCALE_STORAGE_KEY, lang);
+	} catch {
+		// private mode / storage unavailable
+	}
+}
 
 export type Messages = Record<string, Message>;
 export type Params = Record<string, string | number | bigint>;

@@ -259,5 +259,11 @@
 		"other": "Переводим USDC из {from} в {to} · обычно 15–30 с ({count} с)"
 	},
 	"fundCrossArrived": "{amount} {symbol} поступили в {network} — можно завершать регистрацию.",
-	"fundCrossSmartBlocked": "Этот смарт-аккаунт различается в {here} и {from}. Пополните {here} в {symbol} вручную."
+	"fundCrossSmartBlocked": "Этот смарт-аккаунт различается в {here} и {from}. Пополните {here} в {symbol} вручную.",
+	"balanceLineNeedGas": "Ваш баланс: {balance} {symbol} — добавьте немного {symbol} в сети {network} на газ для транзакции.",
+	"lowGasTitle": "Мало газа в {network}",
+	"lowGasDesc": "На балансе {balance} {symbol}. В сети {network} газ оплачивается в {symbol}, поэтому для создания продуктов или сохранения настроек там нужен небольшой запас.",
+	"fundGasTitle": "Пополнить газ {network} из другой сети",
+	"fundGasDesc": "Переведите {receive} {symbol} на свой кошелёк в {network} для оплаты газа одной подписью без газа.",
+	"fundGasArrived": "{amount} {symbol} поступило в {network} — теперь можно отправить изменения."
 }

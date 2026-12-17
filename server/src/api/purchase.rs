@@ -123,9 +123,23 @@ fn parse_prefer(url: &Url, network_id: u64, sources: &[(Source, Network)]) -> Re
     }
 }
 
-/// `GET /v1/x402/fund?user=0x…[&network=<chainId>]`: carries enough USDC (`merchantFee() + $1` gas buffer) from
-/// a configured source network to `user`'s own address on Arc via Sub3Portal + CCTP, so a new merchant can register
-/// immediately without bridging manually.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum FundPurpose {
+    Register,
+    Gas,
+}
+
+fn parse_fund_purpose(value: Option<&str>) -> Result<FundPurpose, ApiError> {
+    match value {
+        None | Some("register") => Ok(FundPurpose::Register),
+        Some("gas") => Ok(FundPurpose::Gas),
+        Some(_) => Err(ApiError::bad_request("purpose must be register or gas")),
+    }
+}
+
+/// `GET /v1/x402/fund?user=0x…[&network=<chainId>][&purpose=register|gas]`: carries enough USDC (`merchantFee() + $1`
+/// gas buffer by default, or `$1` when `purpose=gas`) from a configured source network to `user`'s own address on Arc
+/// via Sub3Portal + CCTP, so a merchant can register or refill transaction gas without bridging manually.
 pub async fn fund(req: &Request, env: &Scope<'_>, url: &Url) -> Result<Response, ApiError> {
     let network = chains::load(env)?;
     let not_offered = || ApiError::not_found("cross-chain funding is not offered in this environment");
@@ -139,17 +153,23 @@ pub async fn fund(req: &Request, env: &Scope<'_>, url: &Url) -> Result<Response,
     if user.is_zero() {
         return Err(ApiError::bad_request("user must not be the zero address"));
     }
+    let purpose = parse_fund_purpose(query(url, "purpose").as_deref())?;
     let prefer = parse_prefer(url, network.id, &sources)?;
     let relayer = x402::relayer_address(&key).ok_or_else(|| ApiError::internal("RELAYER_KEY is invalid"))?;
     let _contract = network.contract()?;
-    let fee_data = chains::calls(&network, &[encode(Sub3Checkout::merchantFeeCall {})]).await?;
-    let merchant_fee: u128 = decode::<Sub3Checkout::merchantFeeCall>(&fee_data[0])?.to();
     let gas_buffer = 10u128.checked_pow(u32::from(network.decimals)).ok_or_else(super::unexpected)?;
+    let merchant_fee: u128 = match purpose {
+        FundPurpose::Register => {
+            let fee_data = chains::calls(&network, &[encode(Sub3Checkout::merchantFeeCall {})]).await?;
+            decode::<Sub3Checkout::merchantFeeCall>(&fee_data[0])?.to()
+        }
+        FundPurpose::Gas => 0,
+    };
     let target_amount = merchant_fee.checked_add(gas_buffer).ok_or_else(super::unexpected)?;
     let resource = url.to_string();
 
     match req.headers().get(x402::PAYMENT_SIGNATURE)? {
-        None => fund_quote(&network, &crossing, &sources, prefer, relayer, user, merchant_fee, gas_buffer, target_amount, &resource, None).await,
+        None => fund_quote(&network, &crossing, &sources, prefer, relayer, user, merchant_fee, gas_buffer, target_amount, purpose, &resource, None).await,
         Some(header) => {
             let address = req.headers().get("CF-Connecting-IP")?.unwrap_or_default();
             if !crate::guard::payment_allowed(env.env(), env.base(), &address).await {
@@ -167,6 +187,7 @@ pub async fn fund(req: &Request, env: &Scope<'_>, url: &Url) -> Result<Response,
                 merchant_fee,
                 gas_buffer,
                 target_amount,
+                purpose,
                 &resource,
                 &header,
             )
@@ -668,6 +689,7 @@ async fn fund_quote(
     merchant_fee: u128,
     gas_buffer: u128,
     target_amount: u128,
+    purpose: FundPurpose,
     resource: &str,
     refused: Option<(&'static str, &str)>,
 ) -> Result<Response, ApiError> {
@@ -702,7 +724,10 @@ async fn fund_quote(
             transfer: Some(&c.transfer),
         })
         .collect();
-    let description = format!("Fund {} on {} with USDC for merchant registration", user, network.name);
+    let description = match purpose {
+        FundPurpose::Register => format!("Fund {} on {} with USDC for merchant registration", user, network.name),
+        FundPurpose::Gas => format!("Fund {} on {} with USDC for transaction gas", user, network.name),
+    };
     let required = x402::fund_payment_required(resource, &description, &fund, &offers, refused.map(|(c, _)| c));
     let mut body = required.clone();
     let (code, message) = refused.unwrap_or(("payment_required", "sign one USDC transfer to fund this wallet on Arc"));
@@ -731,11 +756,12 @@ async fn fund_settle(
     merchant_fee: u128,
     gas_buffer: u128,
     target_amount: u128,
+    purpose: FundPurpose,
     resource: &str,
     header: &str,
 ) -> Result<Response, ApiError> {
     let quote_err = |why: (&'static str, &'static str)| {
-        fund_quote(network, crossing, sources, prefer, relayer, user, merchant_fee, gas_buffer, target_amount, resource, Some(why))
+        fund_quote(network, crossing, sources, prefer, relayer, user, merchant_fee, gas_buffer, target_amount, purpose, resource, Some(why))
     };
     let offered: Vec<(u64, Address)> = sources.iter().map(|(s, _)| (s.id, s.token)).collect();
     let payment = match x402::parse_fund_payment(header, &offered) {
@@ -1419,5 +1445,13 @@ mod tests {
         }
         assert!(signing_name(1, token, "USD Coin", "1", separator).is_err());
         assert!(signing_name(1, Address::ZERO, "USD Coin", "2", separator).is_err());
+    }
+
+    #[test]
+    fn fund_purpose_parses_register_and_gas() {
+        assert_eq!(parse_fund_purpose(None).unwrap(), FundPurpose::Register);
+        assert_eq!(parse_fund_purpose(Some("register")).unwrap(), FundPurpose::Register);
+        assert_eq!(parse_fund_purpose(Some("gas")).unwrap(), FundPurpose::Gas);
+        assert!(parse_fund_purpose(Some("other")).is_err());
     }
 }

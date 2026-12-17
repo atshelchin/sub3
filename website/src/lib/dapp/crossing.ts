@@ -69,9 +69,23 @@ export function purchaseUrl(
 	return `${API}/v1/x402/${product}/${encodeURIComponent(item)}?${query}`;
 }
 
-/** The endpoint carrying enough USDC (`merchantFee() + $1` gas buffer) from a source network to `user` on Arc. */
-export function fundUrl(user: string, chainId: number): string {
+/** What paying on this network via x402 takes, from a quote (one gasless EIP-3009 signature). */
+export interface DirectQuote {
+	/** The exact order, payer and network this quote belongs to. */
+	url: string;
+	accepted: Accepted;
+	/** Exact payment amount in token units (equals the order total). */
+	amount: bigint;
+}
+
+/** The endpoint carrying enough USDC (`merchantFee() + $1` gas buffer, or `$1` when `purpose === 'gas'`) from a source network to `user` on Arc. */
+export function fundUrl(
+	user: string,
+	chainId: number,
+	purpose: 'register' | 'gas' = 'register'
+): string {
 	const query = new URLSearchParams({ user, network: String(chainId) });
+	if (purpose === 'gas') query.set('purpose', 'gas');
 	return `${API}/v1/x402/fund?${query}`;
 }
 
@@ -79,6 +93,35 @@ export function fundUrl(user: string, chainId: number): string {
 async function refusal(response: Response): Promise<ApiError> {
 	const body = (await response.json().catch(() => ({}))) as { error?: string; code?: string };
 	return new ApiError(response.status, body.error ?? `HTTP ${response.status}`, body.code ?? '');
+}
+
+/** The wallet will authorize a direct EIP-3009 transfer on this network without gas. */
+export async function quoteDirect(
+	url: string,
+	network: Pick<Network, 'chainId' | 'token'>,
+	total: bigint
+): Promise<DirectQuote> {
+	const response = await fetch(url, { signal: AbortSignal.timeout(20_000) });
+	if (response.status !== 402) throw await refusal(response);
+	const body = (await response.json()) as { accepts?: Accepted[] };
+	const accepted = body.accepts?.find(
+		(option) =>
+			option.scheme === 'exact' &&
+			option.network === `eip155:${network.chainId}` &&
+			option.asset?.toLowerCase() === network.token.toLowerCase() &&
+			!option.extra?.transfer
+	);
+	if (
+		!accepted?.extra?.order ||
+		!accepted.extra.name ||
+		!accepted.extra.version ||
+		!/^\d+$/.test(accepted.amount)
+	)
+		throw new ApiError(503, t('errors.crossingUnavailable'), 'crossing_unavailable');
+	const amount = BigInt(accepted.amount);
+	if (amount !== total)
+		throw new ApiError(409, t('checkout.crossingTermsChanged'), 'terms_changed');
+	return { url, accepted, amount };
 }
 
 /** The wallet will authorize the quoted asset, so match both the source chain and its token. */

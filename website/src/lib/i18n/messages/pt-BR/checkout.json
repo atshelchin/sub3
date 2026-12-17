@@ -172,5 +172,6 @@
 	"payQuoting": "Obtendo cotação…",
 	"payCheckingBalance": "Verificando saldo…",
 	"viewPurchases": "Ver minhas compras",
-	"visitMerchant": "Ir para {host}"
+	"visitMerchant": "Ir para {host}",
+	"directRefunded": "Não foi possível concluir a compra, então o pagamento voltou integralmente para sua carteira na {here}."
 }

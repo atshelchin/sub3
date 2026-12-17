@@ -156,5 +156,6 @@
 	"payQuoting": "Mengambil kuotasi…",
 	"payCheckingBalance": "Memeriksa saldo…",
 	"viewPurchases": "Lihat pembelian saya",
-	"visitMerchant": "Kunjungi {host}"
+	"visitMerchant": "Kunjungi {host}",
+	"directRefunded": "Item ini tidak dapat dibeli lagi, jadi pembayaran Anda dikembalikan penuh ke dompet Anda di {here}."
 }

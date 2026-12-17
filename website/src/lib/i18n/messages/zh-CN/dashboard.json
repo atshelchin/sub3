@@ -241,5 +241,11 @@
 		"other": "正在将 USDC 从 {from} 跨链转入 {to} · 通常 15–30 秒（{count} 秒）"
 	},
 	"fundCrossArrived": "{amount} {symbol} 已到达 {network}，现在可以直接点击下方按钮完成注册。",
-	"fundCrossSmartBlocked": "此智能账户在 {here} 和 {from} 上地址不同，请手动向 {here} 充入 {symbol}。"
+	"fundCrossSmartBlocked": "此智能账户在 {here} 和 {from} 上地址不同，请手动向 {here} 充入 {symbol}。",
+	"balanceLineNeedGas": "当前余额：{balance} {symbol} — 需要在 {network} 上多留少量 {symbol} 作为交易 Gas。",
+	"lowGasTitle": "{network} Gas 余额不足",
+	"lowGasDesc": "当前余额为 {balance} {symbol}。{network} 使用 {symbol} 支付交易 Gas，创建产品或保存修改前需要备好少量余额。",
+	"fundGasTitle": "从其他链补充 {network} Gas",
+	"fundGasDesc": "只需一次免 Gas 签名，将 {receive} {symbol} 转入你的 {network} 钱包用于交易 Gas。",
+	"fundGasArrived": "{amount} {symbol} 已到达 {network}，现在可以提交修改了。"
 }

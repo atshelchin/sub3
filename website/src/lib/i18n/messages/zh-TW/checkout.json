@@ -156,5 +156,6 @@
 	"payQuoting": "正在取得報價…",
 	"payCheckingBalance": "正在查詢餘額…",
 	"viewPurchases": "查看我的購買紀錄",
-	"visitMerchant": "前往 {host}"
+	"visitMerchant": "前往 {host}",
+	"directRefunded": "此商品已無法購買，付款已全額退回你在 {here} 上的錢包。"
 }

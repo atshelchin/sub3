@@ -253,5 +253,11 @@
 		"other": "Levando USDC da {from} para {to} · costuma levar 15–30 s ({count}s)"
 	},
 	"fundCrossArrived": "{amount} {symbol} chegou na {network} — você já pode concluir o registro.",
-	"fundCrossSmartBlocked": "Esta conta inteligente é diferente na {here} e na {from}. Envie {symbol} manualmente para a {here}."
+	"fundCrossSmartBlocked": "Esta conta inteligente é diferente na {here} e na {from}. Envie {symbol} manualmente para a {here}.",
+	"balanceLineNeedGas": "Seu saldo: {balance} {symbol} — adicione mais um pouco de {symbol} na {network} para o gás da transação.",
+	"lowGasTitle": "Pouco gás na {network}",
+	"lowGasDesc": "Seu saldo é {balance} {symbol}. A {network} usa {symbol} para o gás das transações, então criar produtos ou salvar alterações exige um pequeno saldo lá.",
+	"fundGasTitle": "Adicionar gás na {network} de outra rede",
+	"fundGasDesc": "Mova {receive} {symbol} para a sua carteira na {network} para gás com uma assinatura sem gás.",
+	"fundGasArrived": "{amount} {symbol} chegou à {network} — você já pode enviar suas alterações."
 }
