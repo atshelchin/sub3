@@ -9,7 +9,7 @@
 	"localWalletDetail": "このパソコン上のテスト用資金を使います。スマホは不要です。",
 	"browserWalletDetail": "このブラウザにインストール済み",
 	"phoneWalletName": "スマホのウォレット",
-	"phoneWalletDetail": "スマホのMetaMaskまたはCoinbase Wallet。QRコードを読み取って使います。",
+	"phoneWalletDetail": "スマホのウォレットでQRコードを読み取って接続します。",
 	"consentPay": "このブラウザはスマホのウォレットと接続済みです。{origin}でのお支払いに、このウォレットの使用を許可しますか。",
 	"consentSignIn": "このブラウザはスマホのウォレットと接続済みです。{origin}へのログインに、このウォレットの使用を許可しますか。",
 	"consentManage": "このブラウザはスマホのウォレットと接続済みです。{origin}での販売者アカウントの管理に、このウォレットの使用を許可しますか。",

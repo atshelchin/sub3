@@ -50,7 +50,6 @@
 		createProductData,
 		domainOf,
 		findMerchant,
-		loadGlobalStats,
 		loadMerchant,
 		loadMerchants,
 		loadPayments,
@@ -75,7 +74,6 @@
 	let net: Network | undefined = $state();
 	let netLoading = $state(true);
 	let netError = $state('');
-	let globals: Awaited<ReturnType<typeof loadGlobalStats>> | undefined = $state();
 	let merchants: MerchantSummary[] = $state([]);
 	let merchant: MerchantSummary | undefined = $state();
 	let products: ProductSummary[] = $state([]);
@@ -135,9 +133,6 @@
 		netError = '';
 		try {
 			net = await network();
-			loadGlobalStats(net)
-				.then((g) => (globals = g))
-				.catch(() => {});
 			return net;
 		} catch (e) {
 			netError = t('dashboard.networkLoadError', { error: friendly(e) });
@@ -197,7 +192,6 @@
 				detail = await loadProduct(n, detail.productId);
 				receipts = await loadPayments(n, detail.productId).catch(() => receipts);
 			}
-			globals = await loadGlobalStats(n).catch(() => globals);
 		} catch (e) {
 			error = friendly(e);
 		}
@@ -525,7 +519,7 @@
 
 <svelte:head><title>{t('dashboard.pageTitle')}</title></svelte:head>
 
-<main class="page stack">
+<main class="page dash">
 	<header class="top">
 		<a href={localHref('/')} class="home" aria-label={t('dashboard.homeLabel')}
 			><Logo size={24} /></a
@@ -553,21 +547,6 @@
 			<p class="small muted">{t('dashboard.apiEndpoint', { url: API })}</p>
 			<button onclick={retryNetwork}>{t('dashboard.retry')}</button>
 		</div>
-	{:else if globals && net}
-		<p class="small muted globals">
-			{t('dashboard.globalsLine', {
-				network: net.name,
-				merchants: t('dashboard.globalsMerchants', {
-					count: globals.merchants,
-					merchants: number(globals.merchants)
-				}),
-				products: t('dashboard.globalsProducts', {
-					count: globals.products,
-					products: number(globals.products)
-				}),
-				paid: money(globals.totals.revenue, dec)
-			})}
-		</p>
 	{/if}
 
 	{#if !link}
@@ -632,20 +611,22 @@
 				</button>
 			{/each}
 		</div>
-		<div class="card stack accept">
-			<h3>{t('dashboard.acceptTitle')}</h3>
-			<p class="small muted">{t('dashboard.acceptText')}</p>
-			<div class="row">
-				<input
-					class="grow"
-					bind:value={acceptHandle}
-					placeholder={t('dashboard.acceptPlaceholder')}
-				/>
-				<button onclick={accept} disabled={!!busy || !acceptHandle.trim()}
-					>{t('dashboard.acceptButton')}</button
-				>
+		<details class="card subtle">
+			<summary>{t('dashboard.acceptTitle')}</summary>
+			<div class="stack transfer-body">
+				<p class="small muted">{t('dashboard.acceptText')}</p>
+				<div class="row">
+					<input
+						class="grow"
+						bind:value={acceptHandle}
+						placeholder={t('dashboard.acceptPlaceholder')}
+					/>
+					<button onclick={accept} disabled={!!busy || !acceptHandle.trim()}
+						>{t('dashboard.acceptButton')}</button
+					>
+				</div>
 			</div>
-		</div>
+		</details>
 	{:else if view === 'register' && net}
 		<button class="back" onclick={() => (view = 'merchants')}
 			>{t('dashboard.backToMerchants')}</button
@@ -785,7 +766,7 @@
 					{t('dashboard.domainVerified', { domain: merchant.verified.domain })}
 				</p>
 			{:else}
-				<p class="small">
+				<p class="small muted">
 					{t(
 						merchant.verified === null
 							? 'dashboard.domainNotVerified'
@@ -794,29 +775,32 @@
 					<!-- eslint-disable-next-line svelte/no-at-html-tags -- our own message; parameters are escaped (rich) -->
 					{@html rich('dashboard.domainUnverifiedNote', { handle })}
 				</p>
-				<ol class="small steps">
-					<li>
-						<!-- eslint-disable-next-line svelte/no-at-html-tags -- our own message; parameters are escaped (rich) -->
-						{@html domain
-							? rich('dashboard.domainStepWebsiteNow', { domain })
-							: rich('dashboard.domainStepWebsite')}
-					</li>
-					<li>
-						<!-- eslint-disable-next-line svelte/no-at-html-tags -- our own message; parameters are escaped (rich) -->
-						{@html rich('dashboard.domainStepPublish', {
-							url: `https://${domain ?? t('dashboard.domainPlaceholderHost')}/.well-known/sub3.json`
-						})}
-						<pre class="code">{wellKnown(handle)}</pre>
-					</li>
-					<li>
-						<!-- eslint-disable-next-line svelte/no-at-html-tags -- our own message; parameters are escaped (rich) -->
-						{@html rich('dashboard.domainStepLogo')}
-					</li>
-					<li>{t('dashboard.domainStepCheck')}</li>
-				</ol>
-				<button class="small" onclick={() => copy(wellKnown(handle), 'json')}
-					>{copied === 'json' ? t('dashboard.copied') : t('dashboard.copyWellKnown')}</button
-				>
+				<details class="setup-details">
+					<summary class="small muted">/.well-known/sub3.json</summary>
+					<ol class="small steps">
+						<li>
+							<!-- eslint-disable-next-line svelte/no-at-html-tags -- our own message; parameters are escaped (rich) -->
+							{@html domain
+								? rich('dashboard.domainStepWebsiteNow', { domain })
+								: rich('dashboard.domainStepWebsite')}
+						</li>
+						<li>
+							<!-- eslint-disable-next-line svelte/no-at-html-tags -- our own message; parameters are escaped (rich) -->
+							{@html rich('dashboard.domainStepPublish', {
+								url: `https://${domain ?? t('dashboard.domainPlaceholderHost')}/.well-known/sub3.json`
+							})}
+							<pre class="code">{wellKnown(handle)}</pre>
+						</li>
+						<li>
+							<!-- eslint-disable-next-line svelte/no-at-html-tags -- our own message; parameters are escaped (rich) -->
+							{@html rich('dashboard.domainStepLogo')}
+						</li>
+						<li>{t('dashboard.domainStepCheck')}</li>
+					</ol>
+					<button class="small" onclick={() => copy(wellKnown(handle), 'json')}
+						>{copied === 'json' ? t('dashboard.copied') : t('dashboard.copyWellKnown')}</button
+					>
+				</details>
 			{/if}
 		</div>
 
@@ -844,30 +828,33 @@
 			>
 		</div>
 
-		<div class="card stack">
-			<h3>{t('dashboard.transferTitle')}</h3>
-			<p class="small muted">{t('dashboard.transferText', { handle })}</p>
-			{#if pending}
-				{@const [before, after] = around('dashboard.transferWaiting')}
-				<p class="notice small">
-					{before}<span class="mono">{shortAddress(pending)}</span>{after}
-				</p>
-				<button onclick={() => startTransfer(ZERO_ADDRESS)} disabled={!isOwner || !!busy}
-					>{t('dashboard.cancelTransfer')}</button
-				>
-			{:else}
-				<div class="row">
-					<input
-						class="mono grow"
-						bind:value={newOwner}
-						placeholder={t('dashboard.newOwnerPlaceholder')}
-					/>
-					<button onclick={() => startTransfer(newOwner)} disabled={!isOwner || !!busy || !newOwner}
-						>{t('dashboard.startTransfer')}</button
+		<details class="card subtle" open={!!pending}>
+			<summary>{t('dashboard.transferTitle')}</summary>
+			<div class="stack transfer-body">
+				<p class="small muted">{t('dashboard.transferText', { handle })}</p>
+				{#if pending}
+					{@const [before, after] = around('dashboard.transferWaiting')}
+					<p class="notice small">
+						{before}<span class="mono">{shortAddress(pending)}</span>{after}
+					</p>
+					<button onclick={() => startTransfer(ZERO_ADDRESS)} disabled={!isOwner || !!busy}
+						>{t('dashboard.cancelTransfer')}</button
 					>
-				</div>
-			{/if}
-		</div>
+				{:else}
+					<div class="row">
+						<input
+							class="mono grow"
+							bind:value={newOwner}
+							placeholder={t('dashboard.newOwnerPlaceholder')}
+						/>
+						<button
+							onclick={() => startTransfer(newOwner)}
+							disabled={!isOwner || !!busy || !newOwner}>{t('dashboard.startTransfer')}</button
+						>
+					</div>
+				{/if}
+			</div>
+		</details>
 	{:else if view === 'new-product' && merchant}
 		<button class="back" onclick={() => (view = 'merchant')}>← @{handle}</button>
 		<div class="card stack">
@@ -968,7 +955,7 @@
 			<div class="small">
 				<code class="ref">{productRef}</code>
 				<span class="muted">{t('dashboard.productIdLabel')}</span>
-				<code class="break">{detail.productId}</code>
+				<code title={detail.productId}>{shortAddress(detail.productId)}</code>
 				<button class="linklike" onclick={() => copy(detail!.productId, 'id')}
 					>{copied === 'id' ? t('dashboard.copiedId') : t('dashboard.copyId')}</button
 				>
@@ -1079,9 +1066,9 @@
 			<p class="small muted">{t('dashboard.itemsFootnote')}</p>
 		</div>
 
-		<div class="card stack">
-			<h3>{t('dashboard.nameTitle')}</h3>
-			<div class="row">
+		<details class="card subtle">
+			<summary>{t('dashboard.nameTitle')}</summary>
+			<div class="row transfer-body">
 				<input class="grow" bind:value={rename} maxlength="64" disabled={!isOwner} />
 				<button
 					onclick={renameProduct}
@@ -1089,7 +1076,7 @@
 					>{t('dashboard.rename')}</button
 				>
 			</div>
-		</div>
+		</details>
 
 		<div class="card stack">
 			<h3>{t('dashboard.paymentsTitle')}</h3>
@@ -1160,6 +1147,47 @@
 </main>
 
 <style>
+	.dash > :global(* + *) {
+		margin-top: 24px;
+	}
+	.dash :global(.card) {
+		padding: 24px;
+	}
+	.setup-details summary,
+	.subtle summary {
+		cursor: pointer;
+		font-weight: 500;
+		list-style: none;
+	}
+	.setup-details summary::-webkit-details-marker,
+	.subtle summary::-webkit-details-marker {
+		display: none;
+	}
+	.setup-details summary::before,
+	.subtle summary::before {
+		content: '▸ ';
+		color: var(--muted);
+	}
+	.setup-details[open] summary::before,
+	.subtle[open] summary::before {
+		content: '▾ ';
+	}
+	.setup-details[open] summary {
+		margin-bottom: 12px;
+	}
+	.setup-details button {
+		margin-top: 12px;
+	}
+	.subtle {
+		background: var(--surface-2);
+	}
+	.subtle summary {
+		font-size: 1rem;
+		font-weight: 600;
+	}
+	.transfer-body {
+		margin-top: 14px;
+	}
 	.top {
 		display: flex;
 		align-items: center;
@@ -1197,12 +1225,12 @@
 			padding: 6px 12px;
 		}
 	}
-	.globals {
-		margin: 0;
-	}
 	.connect {
 		max-width: 460px;
 		margin: 48px auto;
+	}
+	.connect :global(a) {
+		color: var(--text);
 	}
 	.connect h1 {
 		font-size: 2rem;
@@ -1304,9 +1332,6 @@
 	}
 	.ref {
 		font-weight: 600;
-	}
-	.break {
-		word-break: break-all;
 	}
 	.grow {
 		flex: 1;

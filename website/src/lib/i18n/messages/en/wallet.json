@@ -9,7 +9,7 @@
 	"localWalletDetail": "Use test funds on this computer. No phone needed.",
 	"browserWalletDetail": "Installed in this browser",
 	"phoneWalletName": "Phone wallet",
-	"phoneWalletDetail": "MetaMask or Coinbase Wallet on your phone. Scan a QR code.",
+	"phoneWalletDetail": "Scan a QR code with your phone wallet.",
 	"consentPay": "A phone wallet is paired with this browser. Let {origin} use it to pay?",
 	"consentSignIn": "A phone wallet is paired with this browser. Let {origin} use it to sign in?",
 	"consentManage": "A phone wallet is paired with this browser. Let {origin} use it to manage your merchant?",

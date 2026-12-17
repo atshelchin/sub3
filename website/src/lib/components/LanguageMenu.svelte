@@ -66,7 +66,7 @@
 	ul {
 		position: absolute;
 		bottom: calc(100% + 8px);
-		left: 0;
+		right: 0;
 		z-index: 10;
 		margin: 0;
 		padding: 6px;
@@ -78,6 +78,12 @@
 		border: 1px solid var(--line);
 		border-radius: 10px;
 		box-shadow: 0 8px 24px rgb(0 0 0 / 0.08);
+	}
+	@media (max-width: 640px) {
+		ul {
+			right: auto;
+			left: 0;
+		}
 	}
 	a {
 		display: block;

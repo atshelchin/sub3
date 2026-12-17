@@ -9,7 +9,7 @@
 	"localWalletDetail": "Use fundos de teste neste computador, sem precisar do celular.",
 	"browserWalletDetail": "Instalada neste navegador",
 	"phoneWalletName": "Carteira no celular",
-	"phoneWalletDetail": "MetaMask ou Coinbase Wallet no seu celular. Escaneie um QR code.",
+	"phoneWalletDetail": "Escaneie um QR code com a carteira no celular.",
 	"consentPay": "Uma carteira no celular está conectada a este navegador. Permitir que {origin} use essa carteira para pagar?",
 	"consentSignIn": "Uma carteira no celular está conectada a este navegador. Permitir que {origin} use essa carteira para fazer login?",
 	"consentManage": "Uma carteira no celular está conectada a este navegador. Permitir que {origin} use essa carteira para gerenciar sua conta de vendedor?",

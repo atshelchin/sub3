@@ -19,14 +19,13 @@
 			>{t('common.navDocs')}</a
 		>
 		<a class="secondary" href={resolve('/spec')}>{t('common.navSpec')}</a>
-		<a class="secondary" href={resolve('/llms.txt')}>llms.txt</a>
 		<a
 			class="secondary"
 			href={localHref('/stats')}
 			aria-current={page.route.id === CONTENT_ROUTES['/stats'] ? 'page' : undefined}
 			>{t('common.navStats')}</a
 		>
-		<a class="button primary" href={appHref('/dashboard')}>{t('common.navDashboard')}</a>
+		<a class="button" href={appHref('/dashboard')}>{t('common.navDashboard')}</a>
 	</nav>
 </header>
 
@@ -36,7 +35,7 @@
 		align-items: center;
 		justify-content: space-between;
 		gap: 16px;
-		height: 72px;
+		height: 80px;
 	}
 	.left {
 		display: flex;

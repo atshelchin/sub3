@@ -320,30 +320,32 @@
 	</section>
 
 	<section class="verify" aria-labelledby="verify">
-		<h2 id="verify">{t('stats.verifyHeading')}</h2>
-		<!-- Our own messages; parameters are escaped (rich). -->
-		<!-- eslint-disable svelte/no-at-html-tags -->
-		<p class="muted">
-			{@html explorer
-				? rich('stats.verifyIntroLink', {
-						href: `${explorer}?tab=read_contract`,
-						contract: net?.contract ?? ''
-					})
-				: rich('stats.verifyIntro')}
-		</p>
-		<ul class="calls">
-			<li>{@html rich('stats.callGlobal')}</li>
-			<li>{@html rich('stats.callMerchants')}</li>
-			<li>{@html rich('stats.callFormulas')}</li>
-		</ul>
-		<p class="small muted">{@html rich('stats.apiNote', { spec: resolve('/spec') })}</p>
-		<!-- eslint-enable svelte/no-at-html-tags -->
+		<details class="verify-details">
+			<summary id="verify">{t('stats.verifyHeading')}</summary>
+			<!-- Our own messages; parameters are escaped (rich). -->
+			<!-- eslint-disable svelte/no-at-html-tags -->
+			<p class="muted">
+				{@html explorer
+					? rich('stats.verifyIntroLink', {
+							href: `${explorer}?tab=read_contract`,
+							contract: net?.contract ?? ''
+						})
+					: rich('stats.verifyIntro')}
+			</p>
+			<ul class="calls">
+				<li>{@html rich('stats.callGlobal')}</li>
+				<li>{@html rich('stats.callMerchants')}</li>
+				<li>{@html rich('stats.callFormulas')}</li>
+			</ul>
+			<p class="small muted">{@html rich('stats.apiNote', { spec: resolve('/spec') })}</p>
+			<!-- eslint-enable svelte/no-at-html-tags -->
+		</details>
 	</section>
 </main>
 
 <style>
 	.intro {
-		padding: 56px 0 28px;
+		padding: 72px 0 40px;
 		max-width: 720px;
 	}
 	.lead {
@@ -364,16 +366,9 @@
 		height: 8px;
 		border-radius: 50%;
 		background: var(--good);
-		animation: pulse 2s ease-in-out infinite;
 	}
 	.stale .dot {
 		background: var(--warn);
-		animation: none;
-	}
-	@keyframes pulse {
-		50% {
-			opacity: 0.35;
-		}
 	}
 	.headline,
 	.secondary {
@@ -382,7 +377,11 @@
 		gap: 12px;
 	}
 	.secondary {
-		margin-top: 12px;
+		margin-top: 20px;
+		padding: 16px 20px;
+		border: 1px solid var(--line);
+		border-radius: var(--radius);
+		background: var(--surface-2);
 	}
 	.stat {
 		display: flex;
@@ -395,9 +394,14 @@
 		min-width: 0;
 		transition: background 0.6s ease;
 	}
+	.secondary .stat {
+		padding: 0;
+		border: 0;
+		border-radius: 0;
+		background: transparent;
+	}
 	.stat.big {
-		padding: 22px 20px;
-		box-shadow: var(--shadow);
+		padding: 24px 22px;
 	}
 	.stat .label {
 		font-size: 0.85rem;
@@ -420,16 +424,37 @@
 	.flash {
 		background: color-mix(in srgb, var(--good) 14%, var(--surface));
 	}
-	.merchants,
+	.merchants {
+		margin-top: 64px;
+	}
 	.verify {
-		margin-top: 48px;
+		margin-top: 64px;
+		padding-top: 32px;
+		border-top: 1px solid var(--line);
 	}
 	h2 {
 		font-size: 1.15rem;
 		margin: 0;
 	}
-	.verify h2 {
-		margin-bottom: 10px;
+	.verify-details summary {
+		font-size: 1.05rem;
+		font-weight: 600;
+		cursor: pointer;
+		color: var(--text);
+		list-style: none;
+	}
+	.verify-details summary::-webkit-details-marker {
+		display: none;
+	}
+	.verify-details summary::before {
+		content: '▸ ';
+		color: var(--muted);
+	}
+	.verify-details[open] summary::before {
+		content: '▾ ';
+	}
+	.verify-details[open] summary {
+		margin-bottom: 14px;
 	}
 	.merchants > .row {
 		margin-bottom: 12px;
@@ -519,6 +544,9 @@
 		.headline,
 		.secondary {
 			grid-template-columns: repeat(2, minmax(0, 1fr));
+		}
+		.secondary {
+			row-gap: 16px;
 		}
 		.stat.big strong {
 			/* Amounts are longer in some languages ("1.234,56 USD"): smaller on narrow phones. */

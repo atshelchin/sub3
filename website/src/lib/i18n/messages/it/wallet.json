@@ -9,7 +9,7 @@
 	"localWalletDetail": "Usa fondi di test su questo computer. Il telefono non serve.",
 	"browserWalletDetail": "Installato in questo browser",
 	"phoneWalletName": "Wallet sul telefono",
-	"phoneWalletDetail": "MetaMask o Coinbase Wallet sul telefono. Inquadra un codice QR.",
+	"phoneWalletDetail": "Inquadra un codice QR con il wallet sul telefono.",
 	"consentPay": "Un wallet sul telefono è collegato a questo browser. Vuoi che {origin} lo usi per pagare?",
 	"consentSignIn": "Un wallet sul telefono è collegato a questo browser. Vuoi che {origin} lo usi per accedere?",
 	"consentManage": "Un wallet sul telefono è collegato a questo browser. Vuoi che {origin} lo usi per gestire il tuo profilo venditore?",

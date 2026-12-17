@@ -9,7 +9,7 @@
 	"localWalletDetail": "Fonds de test sur cet ordinateur. Pas besoin de téléphone.",
 	"browserWalletDetail": "Installé dans ce navigateur",
 	"phoneWalletName": "Portefeuille sur téléphone",
-	"phoneWalletDetail": "MetaMask ou Coinbase Wallet sur téléphone, via un QR code.",
+	"phoneWalletDetail": "Scannez un QR code avec votre portefeuille mobile.",
 	"consentPay": "Un portefeuille sur téléphone est associé à ce navigateur. Permettre à {origin} de l’utiliser pour payer ?",
 	"consentSignIn": "Un portefeuille sur téléphone est associé à ce navigateur. Permettre à {origin} de l’utiliser pour se connecter ?",
 	"consentManage": "Un portefeuille sur téléphone est associé à ce navigateur. Permettre à {origin} de l’utiliser pour gérer votre espace vendeur ?",

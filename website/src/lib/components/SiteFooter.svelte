@@ -44,12 +44,12 @@
 	.inner {
 		max-width: 1040px;
 		margin: 0 auto;
-		padding: 28px 20px 40px;
+		padding: 40px 20px 56px;
 		display: flex;
 		flex-wrap: wrap;
 		align-items: center;
 		justify-content: space-between;
-		gap: 16px 32px;
+		gap: 20px 36px;
 	}
 	.brand {
 		display: flex;

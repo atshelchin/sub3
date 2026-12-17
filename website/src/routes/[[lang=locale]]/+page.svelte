@@ -1,6 +1,5 @@
 <script lang="ts">
 	import { onMount } from 'svelte';
-	import { resolve } from '$app/paths';
 	import { appHref, demoHref, localHref } from '#lib/i18n/links.ts';
 	import { locale, money, number, rich, t, type Key } from '#lib/i18n/index.ts';
 	import { structuredData } from '#lib/i18n/structured-data.ts';
@@ -201,44 +200,50 @@
 				})}
 			</li>
 		</ul>
-		<nav aria-label={t('home.moreLabel')}>
-			<a href={localHref('/docs')}>{t('home.moreDocs')}</a>
-			<a href={resolve('/spec')}>{t('home.moreSpec')}</a>
-		</nav>
 	</section>
 </main>
 
 <style>
 	.hero {
-		padding: 80px 0 64px;
+		padding: 108px 0 116px;
 		max-width: 760px;
 	}
 	.hero h1 {
 		max-width: 15em;
+		text-wrap: balance;
+		line-height: 1.12;
+	}
+	:global(:lang(zh)) .hero h1 {
+		line-height: 1.24;
+		letter-spacing: -0.01em;
+		text-wrap: normal;
+		word-break: auto-phrase;
+		max-width: 11em;
 	}
 	.demo-note {
-		margin: 14px 0 0;
+		margin: 18px 0 0;
+		color: var(--faint);
 	}
 	.lead {
 		font-size: 1.2rem;
 		line-height: 1.55;
 		color: var(--muted);
-		margin: 18px 0 32px;
-		max-width: 520px;
+		margin: 22px 0 36px;
+		max-width: 540px;
 	}
 
 	section > h2.eyebrow {
-		font-size: 0.75rem;
-		margin-bottom: 24px;
+		font-size: 0.78rem;
+		margin-bottom: 36px;
 	}
 
 	.how {
-		padding: 40px 0 72px;
+		padding: 96px 0 112px;
 		border-top: 1px solid var(--line);
 	}
 
 	.minutes {
-		padding: 40px 0 56px;
+		padding: 96px 0 112px;
 		border-top: 1px solid var(--line);
 	}
 	.timeline {
@@ -251,7 +256,7 @@
 		position: relative;
 		display: flex;
 		gap: 18px;
-		padding-bottom: 32px;
+		padding-bottom: 44px;
 	}
 	.timeline li:last-child {
 		padding-bottom: 0;
@@ -370,7 +375,7 @@
 	}
 
 	.env {
-		margin: 40px 0 0;
+		margin: 48px 0 0;
 		padding-left: 46px;
 	}
 	.env :global(a) {
@@ -378,35 +383,30 @@
 	}
 
 	.facts {
-		display: flex;
-		flex-wrap: wrap;
-		align-items: center;
-		justify-content: space-between;
-		gap: 16px 32px;
-		padding: 28px 0 0;
+		padding: 72px 0 88px;
 		border-top: 1px solid var(--line);
 	}
 	.facts ul {
 		display: flex;
 		flex-wrap: wrap;
-		gap: 10px 28px;
+		gap: 14px 48px;
 		margin: 0;
 		padding: 0;
 		list-style: none;
-		font-size: 0.93rem;
+		font-size: 0.95rem;
 	}
 	.facts li {
 		display: flex;
 		align-items: center;
-		gap: 6px;
+		gap: 8px;
 	}
 	.facts li::before {
 		content: '';
-		width: 6px;
-		height: 6px;
+		width: 5px;
+		height: 5px;
 		border-radius: 50%;
-		background: var(--good);
-		margin-right: 4px;
+		background: var(--faint);
+		margin-right: 2px;
 	}
 	.facts :global(strong) {
 		font-weight: 500;
@@ -415,34 +415,23 @@
 	.facts li.muted :global(strong) {
 		color: var(--text);
 	}
-	.facts nav {
-		display: flex;
-		gap: 20px;
-		font-size: 0.93rem;
-	}
-	.facts nav a {
-		color: var(--text);
-		text-decoration: none;
-	}
-	.facts nav a:hover {
-		text-decoration: underline;
-	}
 
 	@media (max-width: 640px) {
 		.hero {
-			padding: 44px 0 44px;
+			padding: 60px 0 68px;
 		}
 		.lead {
 			font-size: 1.08rem;
 		}
 		.how {
-			padding: 32px 0 48px;
+			padding: 60px 0 68px;
 		}
 		.minutes {
-			padding: 32px 0 44px;
+			padding: 60px 0 68px;
 		}
 		.timeline li {
 			gap: 14px;
+			padding-bottom: 36px;
 		}
 		.prompt {
 			flex-direction: column;
@@ -454,10 +443,14 @@
 		}
 		.env {
 			padding-left: 0;
-			margin-top: 32px;
+			margin-top: 36px;
+		}
+		.facts {
+			padding: 52px 0 60px;
 		}
 		.facts ul {
 			flex-direction: column;
+			gap: 12px;
 		}
 	}
 </style>

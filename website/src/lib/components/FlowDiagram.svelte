@@ -12,6 +12,10 @@
 		sub: string;
 		/** A sub3 piece (hosted pages, API): drawn with the accent. */
 		sub3?: boolean;
+		/** Quieter secondary verification row (server, API). */
+		secondary?: boolean;
+		/** Final merchant payout destination. */
+		outcome?: boolean;
 		mono?: boolean;
 		/** Width, if not the layout's. */
 		w?: number;
@@ -45,15 +49,32 @@
 		},
 		wallet: { id: 'wallet', title: t('home.flowWallet'), sub: t('home.flowWalletSub') },
 		arc: { id: 'arc', title: 'Arc', sub: t('home.flowArcSub') },
-		payout: { id: 'payout', title: t('home.flowPayout'), sub: t('home.flowPayoutSub') },
-		server: { id: 'server', title: t('home.flowServer'), sub: t('home.flowServerSub') },
-		api: { id: 'api', title: t('home.flowApi'), sub: 'GET /v1/access', sub3: true, mono: true }
+		payout: {
+			id: 'payout',
+			title: t('home.flowPayout'),
+			sub: t('home.flowPayoutSub'),
+			outcome: true
+		},
+		server: {
+			id: 'server',
+			title: t('home.flowServer'),
+			sub: t('home.flowServerSub'),
+			secondary: true
+		},
+		api: {
+			id: 'api',
+			title: t('home.flowApi'),
+			sub: 'GET /v1/access',
+			sub3: true,
+			secondary: true,
+			mono: true
+		}
 	});
 
 	const wide: Layout = $derived({
 		id: 'row',
 		width: 1000,
-		height: 232,
+		height: 248,
 		w: 184,
 		h: 64,
 		nodes: [
@@ -61,22 +82,22 @@
 			{ x: 272, y: 0, ...text.hosted },
 			{ x: 544, y: 0, ...text.wallet },
 			{ x: 816, y: 0, ...text.arc },
-			{ x: 0, y: 166, ...text.server },
-			{ x: 272, y: 166, ...text.api },
-			{ x: 816, y: 166, ...text.payout }
+			{ x: 0, y: 180, ...text.server },
+			{ x: 272, y: 180, ...text.api },
+			{ x: 816, y: 180, ...text.payout }
 		],
 		edges: [
 			{ d: 'M184 32H270', label: t('home.edgeOpens'), lx: 228, ly: 24 },
 			{ d: 'M456 32H542', label: t('home.edgeSignPay'), lx: 500, ly: 24 },
 			{ d: 'M728 32H814', label: t('home.edgeSendsUsdc'), lx: 772, ly: 24 },
-			{ d: 'M908 64V164', label: t('home.edgeYourShare'), lx: 916, ly: 118 },
-			{ d: 'M92 64V164', label: t('home.edgeResult'), lx: 100, ly: 118 },
-			{ d: 'M184 198H270', label: t('home.edgeAsks'), lx: 228, ly: 190 },
+			{ d: 'M908 64V178', label: t('home.edgeYourShare'), lx: 916, ly: 125 },
+			{ d: 'M92 64V178', label: t('home.edgeResult'), lx: 100, ly: 125 },
+			{ d: 'M184 212H270', label: t('home.edgeAsks'), lx: 228, ly: 204 },
 			{
-				d: 'M850 64V112H364V164',
+				d: 'M850 64V122H364V178',
 				label: t('home.edgeReadsChain'),
 				lx: 607,
-				ly: 104,
+				ly: 114,
 				dashed: true
 			}
 		]
@@ -84,9 +105,9 @@
 
 	const narrow: Layout = $derived({
 		id: 'column',
-		width: 340,
-		height: 424,
-		w: 188,
+		width: 360,
+		height: 428,
+		w: 184,
 		h: 56,
 		nodes: [
 			{ x: 0, y: 0, ...text.app },
@@ -94,17 +115,23 @@
 			{ x: 0, y: 184, ...text.wallet },
 			{ x: 0, y: 276, ...text.arc },
 			{ x: 0, y: 368, ...text.payout },
-			{ x: 216, y: 0, w: 124, ...text.server },
-			{ x: 216, y: 92, w: 124, ...text.api }
+			{ x: 212, y: 0, w: 148, ...text.server },
+			{ x: 212, y: 92, w: 148, ...text.api }
 		],
 		edges: [
-			{ d: 'M94 56V90' },
-			{ d: 'M94 148V182' },
-			{ d: 'M94 240V274' },
-			{ d: 'M94 332V366' },
-			{ d: 'M188 28H214' },
-			{ d: 'M278 56V90' },
-			{ d: 'M188 304H278V150', dashed: true }
+			{ d: 'M92 56V90' },
+			{ d: 'M92 148V182', label: t('home.edgeSignPay'), lx: 100, ly: 169 },
+			{ d: 'M92 240V274', label: t('home.edgeSendsUsdc'), lx: 100, ly: 261 },
+			{ d: 'M92 332V366', label: t('home.edgeYourShare'), lx: 100, ly: 353 },
+			{ d: 'M184 28H210' },
+			{ d: 'M286 56V90', label: t('home.edgeAsks'), lx: 294, ly: 77 },
+			{
+				d: 'M184 304H286V150',
+				label: t('home.edgeReadsChain'),
+				lx: 262,
+				ly: 296,
+				dashed: true
+			}
 		]
 	});
 	const pad = (l: Layout) => (l.id === 'column' ? 12 : 16);
@@ -145,7 +172,7 @@
 			{/if}
 		{/each}
 		{#each l.nodes as n (n.id)}
-			<g class="node" class:sub3={n.sub3}>
+			<g class="node" class:sub3={n.sub3} class:secondary={n.secondary} class:outcome={n.outcome}>
 				<rect x={n.x} y={n.y} width={n.w ?? l.w} height={l.h} rx="12" />
 				<text class="title" x={n.x + pad(l)} y={n.y + l.h / 2 - 4}>{n.title}</text>
 				<text class="sub" class:mono={n.mono} x={n.x + pad(l)} y={n.y + l.h / 2 + 14}>{n.sub}</text>
@@ -172,7 +199,7 @@
 	}
 	.flow.column {
 		display: none;
-		max-width: 360px;
+		max-width: 380px;
 	}
 	@media (max-width: 720px) {
 		.flow.row {
@@ -190,6 +217,20 @@
 	.sub3 rect {
 		fill: color-mix(in srgb, var(--accent) 7%, var(--surface));
 		stroke: color-mix(in srgb, var(--accent) 45%, var(--line-strong));
+	}
+	.secondary rect {
+		fill: var(--surface-2);
+		stroke: var(--line);
+	}
+	.secondary .title {
+		font-weight: 500;
+	}
+	.secondary.sub3 rect {
+		fill: color-mix(in srgb, var(--accent) 4%, var(--surface-2));
+		stroke: color-mix(in srgb, var(--accent) 28%, var(--line));
+	}
+	.outcome rect {
+		stroke: color-mix(in srgb, var(--good) 45%, var(--line-strong));
 	}
 	.title {
 		fill: var(--text);
@@ -215,6 +256,7 @@
 	}
 	.edge.dashed {
 		stroke-dasharray: 4 4;
+		opacity: 0.72;
 	}
 	.head {
 		fill: var(--faint);

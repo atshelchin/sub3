@@ -9,7 +9,7 @@
 	"localWalletDetail": "Usa fondos de prueba en esta computadora. No necesitas celular.",
 	"browserWalletDetail": "Instalada en este navegador",
 	"phoneWalletName": "Billetera del celular",
-	"phoneWalletDetail": "MetaMask o Coinbase Wallet en tu celular. Escanea un código QR.",
+	"phoneWalletDetail": "Escanea un código QR con la billetera de tu celular.",
 	"consentPay": "Hay una billetera del celular vinculada a este navegador. ¿Permitir que {origin} la use para pagar?",
 	"consentSignIn": "Hay una billetera del celular vinculada a este navegador. ¿Permitir que {origin} la use para iniciar sesión?",
 	"consentManage": "Hay una billetera del celular vinculada a este navegador. ¿Permitir que {origin} la use para administrar tu comercio?",

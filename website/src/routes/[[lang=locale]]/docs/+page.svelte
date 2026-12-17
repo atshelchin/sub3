@@ -11,20 +11,32 @@
 	let { data }: PageProps = $props();
 	let article: HTMLElement;
 
-	// The code blocks come from the rendered Markdown, so their Copy buttons are handled here.
+	// The code blocks and prompt blockquotes come from rendered Markdown, so their Copy buttons are wired here.
 	onMount(() => {
+		for (const quote of article.querySelectorAll('blockquote')) {
+			if (quote.querySelector('button.copy')) continue;
+			const button = document.createElement('button');
+			button.type = 'button';
+			button.className = 'copy';
+			button.setAttribute('aria-label', t('docs.copyLabel'));
+			button.textContent = t('docs.copy');
+			quote.appendChild(button);
+		}
 		const timers = new WeakMap<HTMLButtonElement, ReturnType<typeof setTimeout>>();
 		async function click(event: MouseEvent) {
 			const button = (event.target as Element | null)?.closest('button.copy');
 			if (!(button instanceof HTMLButtonElement)) return;
 			const code = button.closest('figure')?.querySelector('code');
-			if (!code) return;
+			const quote = button.closest('blockquote')?.querySelector('p');
+			const target = code ?? quote;
+			if (!target) return;
+			const text = code ? (code.textContent ?? '') : (quote?.textContent ?? '').trim();
 			try {
-				await navigator.clipboard.writeText(code.textContent ?? '');
+				await navigator.clipboard.writeText(text);
 				button.textContent = t('docs.copied');
 			} catch {
 				// No clipboard access (an insecure origin, a denied permission): select it for a manual copy.
-				getSelection()?.selectAllChildren(code);
+				getSelection()?.selectAllChildren(target);
 				button.textContent = t('docs.selected');
 			}
 			clearTimeout(timers.get(button));
@@ -71,9 +83,9 @@
 	.docs {
 		display: grid;
 		grid-template-columns: 200px minmax(0, 1fr);
-		gap: 56px;
+		gap: 64px;
 		align-items: start;
-		padding-top: 32px;
+		padding-top: 48px;
 	}
 
 	/* Table of contents */
@@ -151,8 +163,8 @@
 	}
 	.prose :global(h2) {
 		font-size: 1.45rem;
-		margin: 2.4em 0 0.7em;
-		padding-top: 1.4em;
+		margin: 3.2em 0 0.8em;
+		padding-top: 1.8em;
 		border-top: 1px solid var(--line);
 		scroll-margin-top: 24px;
 	}
@@ -179,7 +191,7 @@
 	.prose :global(p),
 	.prose :global(ul),
 	.prose :global(ol) {
-		margin: 0 0 1em;
+		margin: 0 0 1.15em;
 	}
 	.prose :global(ul),
 	.prose :global(ol) {
@@ -209,6 +221,48 @@
 		border: 1px solid var(--line);
 		overflow-wrap: anywhere;
 		font-variant-ligatures: none;
+	}
+
+	/* Prompt callout (blockquote) */
+	.prose :global(blockquote) {
+		display: flex;
+		align-items: flex-start;
+		gap: 12px;
+		margin: 0 0 1.4em;
+		padding: 14px 12px 14px 16px;
+		border: 1px solid var(--line);
+		border-radius: 12px;
+		background: var(--surface);
+	}
+	.prose :global(blockquote p) {
+		margin: 0;
+		flex: 1;
+		min-width: 0;
+		font-family: var(--mono);
+		font-size: 0.88rem;
+		line-height: 1.65;
+		overflow-wrap: anywhere;
+	}
+	.prose :global(blockquote button.copy) {
+		flex: none;
+		height: 30px;
+		padding: 0 12px;
+		min-width: 64px;
+		font-size: 0.8rem;
+		border: 1px solid var(--line-strong);
+		border-radius: 8px;
+		background: var(--surface);
+		color: var(--text);
+	}
+	.prose :global(blockquote button.copy:hover) {
+		background: var(--surface-2);
+	}
+	.prose :global(blockquote a) {
+		color: var(--accent);
+		text-decoration: none;
+	}
+	.prose :global(blockquote a:hover) {
+		text-decoration: underline;
 	}
 
 	/* Code blocks: a caption bar with the language and a Copy button. */

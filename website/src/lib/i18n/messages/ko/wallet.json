@@ -9,7 +9,7 @@
 	"localWalletDetail": "이 컴퓨터에서 테스트 자금을 써요. 휴대폰은 필요 없어요.",
 	"browserWalletDetail": "이 브라우저에 설치됨",
 	"phoneWalletName": "휴대폰 지갑",
-	"phoneWalletDetail": "휴대폰의 MetaMask나 Coinbase Wallet을 QR 코드로 연결해요.",
+	"phoneWalletDetail": "휴대폰 지갑으로 QR 코드를 스캔해 연결해요.",
 	"consentPay": "이 브라우저에 휴대폰 지갑이 연결돼 있어요. {origin}에서 이 지갑으로 결제하도록 허용할까요?",
 	"consentSignIn": "이 브라우저에 휴대폰 지갑이 연결돼 있어요. {origin}에서 이 지갑으로 로그인하도록 허용할까요?",
 	"consentManage": "이 브라우저에 휴대폰 지갑이 연결돼 있어요. {origin}에서 이 지갑으로 판매자 계정을 관리하도록 허용할까요?",

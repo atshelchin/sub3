@@ -55,7 +55,7 @@
 		display: grid;
 		grid-template-columns: minmax(0, 1fr);
 		gap: 24px;
-		padding-top: 16px;
+		padding-top: 40px;
 	}
 
 	@media (min-width: 1000px) {
@@ -133,7 +133,7 @@
 	}
 	.doc :global(h2) {
 		font-size: 1.45rem;
-		margin: 2.4em 0 0.7em;
+		margin: 3em 0 0.7em;
 		padding-top: 0.2em;
 		scroll-margin-top: 20px;
 	}

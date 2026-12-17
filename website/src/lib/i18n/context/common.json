@@ -8,7 +8,7 @@
 	"navDemo": "Footer link to a demo app.",
 	"footerLabel": "aria-label of the footer navigation.",
 	"footerTagline": "Footer sentence: the key trust promise. sub3 is non-custodial.",
-	"footerTrySandbox": "Footer link (production site) to the sandbox, a test copy with free test money.",
+	"footerTrySandbox": "Short footer link (production site) to the sandbox, matching networkSandbox.",
 	"footerProduction": "Footer link (sandbox site) to the real site.",
 	"networkLabel": "aria-label of the Mainnet/Sandbox switch.",
 	"networkMainnet": "Switch option: the real network. Very short (fits a pill toggle).",

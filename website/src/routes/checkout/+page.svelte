@@ -414,6 +414,15 @@
 		if (net) balance = await balanceOf(net, l.accounts[0] as Address).catch(() => undefined);
 	}
 
+	function switchWallet() {
+		link = undefined;
+		balance = undefined;
+		sourceBalance = undefined;
+		account = undefined;
+		sameAddress = false;
+		error = '';
+	}
+
 	async function reload() {
 		if (!prod || !item) return;
 		const fresh = await fetchProduct(prod.product).catch(() => undefined);
@@ -1094,6 +1103,11 @@
 		<div class="card stack second">
 			<h3 class="wallet-title">
 				{link ? t('checkout.walletTitleLinked') : t('checkout.walletTitle')}
+				{#if link && step === 'idle'}
+					<button type="button" class="ghost small switch-wallet" onclick={switchWallet}
+						>{t('account.otherWallet')}</button
+					>
+				{/if}
 			</h3>
 			{#if !link}
 				<ConnectWallet origin={site.origin} purpose="pay" onlinked={linked} />
@@ -1290,11 +1304,19 @@
 	.step h3,
 	.wallet-title {
 		display: flex;
-		align-items: baseline;
+		align-items: center;
 		margin: 0 0 10px;
 		font-size: 13px;
 		font-weight: 500;
 		color: var(--muted);
+	}
+	.switch-wallet {
+		margin-left: auto;
+		height: 26px;
+		padding: 0 8px;
+		font-size: 0.78rem;
+		color: var(--muted);
+		font-weight: 400;
 	}
 	.contract,
 	.address {
@@ -1442,7 +1464,8 @@
 		padding: 0;
 		margin: 4px 0 0;
 		display: grid;
-		grid-template-columns: repeat(4, 1fr);
+		grid-auto-flow: column;
+		grid-auto-columns: 1fr;
 		gap: 6px;
 		font-size: 0.8em;
 		color: var(--faint);

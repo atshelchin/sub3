@@ -9,7 +9,7 @@
 	"localWalletDetail": "Dùng tiền thử nghiệm trên máy tính này. Không cần điện thoại.",
 	"browserWalletDetail": "Đã cài trong trình duyệt này",
 	"phoneWalletName": "Ví trên điện thoại",
-	"phoneWalletDetail": "MetaMask hoặc Coinbase Wallet trên điện thoại. Quét mã QR.",
+	"phoneWalletDetail": "Quét mã QR bằng ví trên điện thoại.",
 	"consentPay": "Một ví trên điện thoại đã kết nối với trình duyệt này. Cho phép {origin} dùng ví đó để thanh toán?",
 	"consentSignIn": "Một ví trên điện thoại đã kết nối với trình duyệt này. Cho phép {origin} dùng ví đó để đăng nhập?",
 	"consentManage": "Một ví trên điện thoại đã kết nối với trình duyệt này. Cho phép {origin} dùng ví đó để quản lý tài khoản người bán của bạn?",

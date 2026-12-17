@@ -9,7 +9,7 @@
 	"localWalletDetail": "在這台電腦上使用測試資金，不需要手機。",
 	"browserWalletDetail": "已安裝在這個瀏覽器",
 	"phoneWalletName": "手機錢包",
-	"phoneWalletDetail": "手機上的 MetaMask 或 Coinbase Wallet。掃描 QR Code 即可連結。",
+	"phoneWalletDetail": "用手機錢包掃描 QR Code 連結。",
 	"consentPay": "這個瀏覽器已連結一個手機錢包。要讓 {origin} 用它付款嗎？",
 	"consentSignIn": "這個瀏覽器已連結一個手機錢包。要讓 {origin} 用它登入嗎？",
 	"consentManage": "這個瀏覽器已連結一個手機錢包。要讓 {origin} 用它管理您的商家嗎？",

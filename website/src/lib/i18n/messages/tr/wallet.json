@@ -9,7 +9,7 @@
 	"localWalletDetail": "Bu bilgisayarda test parası kullanın. Telefon gerekmez.",
 	"browserWalletDetail": "Bu tarayıcıda yüklü",
 	"phoneWalletName": "Telefon cüzdanı",
-	"phoneWalletDetail": "Telefonunuzdaki MetaMask veya Coinbase Wallet. QR kodu okutun.",
+	"phoneWalletDetail": "Telefon cüzdanınızla QR kodu okutun.",
 	"consentPay": "Bu tarayıcıyla eşleştirilmiş bir telefon cüzdanı var. {origin} sitesinin bu cüzdanı ödeme için kullanmasına izin verilsin mi?",
 	"consentSignIn": "Bu tarayıcıyla eşleştirilmiş bir telefon cüzdanı var. {origin} sitesinin bu cüzdanı giriş için kullanmasına izin verilsin mi?",
 	"consentManage": "Bu tarayıcıyla eşleştirilmiş bir telefon cüzdanı var. {origin} sitesinin bu cüzdanı satıcı hesabınızı yönetmek için kullanmasına izin verilsin mi?",

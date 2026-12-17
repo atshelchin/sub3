@@ -9,7 +9,7 @@
 	"localWalletDetail": "Pakai dana uji coba di komputer ini. Tidak perlu ponsel.",
 	"browserWalletDetail": "Terpasang di browser ini",
 	"phoneWalletName": "Dompet di ponsel",
-	"phoneWalletDetail": "MetaMask atau Coinbase Wallet di ponsel Anda. Pindai kode QR.",
+	"phoneWalletDetail": "Pindai kode QR dengan dompet di ponsel Anda.",
 	"consentPay": "Dompet di ponsel sudah terhubung dengan browser ini. Izinkan {origin} memakainya untuk membayar?",
 	"consentSignIn": "Dompet di ponsel sudah terhubung dengan browser ini. Izinkan {origin} memakainya untuk masuk?",
 	"consentManage": "Dompet di ponsel sudah terhubung dengan browser ini. Izinkan {origin} memakainya untuk mengelola merchant Anda?",

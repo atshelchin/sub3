@@ -12,7 +12,7 @@
 	"emptyDetail": "在電腦上的 sub3 頁面選擇 <em>手機錢包</em>，再用手機相機掃描頁面上的 QR code。",
 	"connectedTitle": "已連接",
 	"connectingTitle": "連接中…",
-	"sessionsDetail": "請保持此頁開啟，並在電腦上使用網站。每項請求都會在這裏顯示，供你在錢包中批准。",
+	"sessionsDetail": "保持此頁開啟，在電腦上繼續操作。每項請求都會顯示在這裏，供你批准。",
 	"sessionUnknown": "你的電腦",
 	"stateConnected": "已連接",
 	"stateConnectedUnapproved": "已連接 · 尚未批准",

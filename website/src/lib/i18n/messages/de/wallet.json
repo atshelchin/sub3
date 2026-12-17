@@ -9,7 +9,7 @@
 	"localWalletDetail": "Testgeld auf diesem Computer. Kein Smartphone nötig.",
 	"browserWalletDetail": "In diesem Browser installiert",
 	"phoneWalletName": "Smartphone-Wallet",
-	"phoneWalletDetail": "MetaMask oder Coinbase Wallet auf dem Smartphone. QR-Code scannen.",
+	"phoneWalletDetail": "Mit dem QR-Code auf Ihrer Smartphone-Wallet verbinden.",
 	"consentPay": "Mit diesem Browser ist eine Smartphone-Wallet gekoppelt. Darf {origin} sie zum Bezahlen verwenden?",
 	"consentSignIn": "Mit diesem Browser ist eine Smartphone-Wallet gekoppelt. Darf {origin} sie zum Anmelden verwenden?",
 	"consentManage": "Mit diesem Browser ist eine Smartphone-Wallet gekoppelt. Darf {origin} sie verwenden, um Ihr Anbieterkonto zu verwalten?",

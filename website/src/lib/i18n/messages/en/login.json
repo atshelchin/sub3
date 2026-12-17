@@ -11,6 +11,6 @@
 	"keyTitle": "This site also asks for a key",
 	"keyDetail": "Signing lets the key that {origin} keeps in this browser act for you there until {date}. Sign only if you trust this site.",
 	"keyInvalid": "This site asked for a key in a form sub3 does not accept.",
-	"keyUseDetail": "Signing lets a key of the kind {origin} calls <code>{use}</code> act for you there until {date}. This key is not kept in this browser and can be used outside it, for example by a program: whoever holds it can act as you at that site until then. Sign only if you trust this site and asked for this yourself.",
+	"keyUseDetail": "Lets a <code>{use}</code> key act for you at {origin} until {date}. This key can be used outside this browser (e.g., by a program): sign only if you trust {origin} and requested this yourself.",
 	"keyUseInvalid": "This site asked for a key with a use or duration sub3 does not accept."
 }

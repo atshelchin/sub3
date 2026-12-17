@@ -12,7 +12,7 @@
 	"emptyDetail": "在电脑上的 sub3 页面中选择<em>手机钱包</em>，然后用手机相机扫描二维码。",
 	"connectedTitle": "已连接",
 	"connectingTitle": "正在连接…",
-	"sessionsDetail": "保持此页面打开，在电脑上继续使用网站。每个请求都会显示在这里（即钱包中），等待您批准。",
+	"sessionsDetail": "保持此页打开，在电脑上继续操作。每个请求都会显示在这里，等待确认。",
 	"sessionUnknown": "您的电脑",
 	"stateConnected": "已连接",
 	"stateConnectedUnapproved": "已连接 · 尚未批准",

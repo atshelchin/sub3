@@ -9,7 +9,7 @@
 	"localWalletDetail": "在这台电脑上使用测试资金，无需手机。",
 	"browserWalletDetail": "已安装在此浏览器中",
 	"phoneWalletName": "手机钱包",
-	"phoneWalletDetail": "手机上的 MetaMask 或 Coinbase Wallet，扫描二维码连接。",
+	"phoneWalletDetail": "用手机钱包扫码连接。",
 	"consentPay": "此浏览器已连接一个手机钱包。允许 {origin} 用它付款吗？",
 	"consentSignIn": "此浏览器已连接一个手机钱包。允许 {origin} 用它登录吗？",
 	"consentManage": "此浏览器已连接一个手机钱包。允许 {origin} 用它管理您的商户吗？",

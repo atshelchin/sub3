@@ -9,7 +9,7 @@
 	"localWalletDetail": "Grey line under localWalletName, local development only. Keep within ~60 characters.",
 	"browserWalletDetail": "Grey line under the name of a wallet installed in this browser (MetaMask, Rabby…). Keep within ~40 characters.",
 	"phoneWalletName": "Wallet option name: a wallet app on the person's phone, connected by scanning a QR code. Bold, keep within ~24 characters. The /connect page refers to this option by name (connect.empty): use the same words.",
-	"phoneWalletDetail": "Grey line under phoneWalletName. Keep 'MetaMask' and 'Coinbase Wallet' as they are. Keep within ~65 characters.",
+	"phoneWalletDetail": "Grey line under phoneWalletName: scan a QR code with a phone wallet. Keep within ~65 characters.",
 	"consentPay": "Question when a phone wallet paired earlier is about to serve a new site, on /checkout. {origin} is the site's address (https://shop.example), shown in a monospace style; keep it exactly once. 'pay' = pay for the purchase on this page.",
 	"consentSignIn": "Same question as consentPay, on /login: let the site use the phone wallet to sign in. {origin} is the site's address; keep it exactly once.",
 	"consentManage": "Same question as consentPay, on /dashboard: let the site use the phone wallet to manage the person's merchant account (their products, prices, payouts) on sub3. {origin} is the site's address; keep it exactly once.",
