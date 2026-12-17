@@ -121,5 +121,8 @@
 	"assetNetworksLabel": "aria-label (screen readers) of the list of networks to pay from.",
 	"assetOptionsLabel": "aria-label (screen readers) of the choice of currency and network to pay with.",
 	"assetOn": "Grey line under 'USDC' in the payment option: the network it is on. {network} like Arc Testnet. ~30 characters.",
-	"assetOnNote": "As assetOn, with {note} (noExtraFee or crossingFee) after ' · '. ~36 characters."
+	"assetOnNote": "As assetOn, with {note} (noExtraFee or crossingFee) after ' · '. ~36 characters.",
+	"details": "Small grey toggle button beside 'Total' that expands or collapses the fee breakdown panel. Keep within ~14 characters.",
+	"changeNetwork": "Compact action label on the right of the collapsed payment network row to open the network picker. One short word, keep within ~12 characters.",
+	"tokenContract": "Row label inside the expanded fee breakdown linking to the token contract on the block explorer. {symbol} is USDC. Keep within ~20 characters."
 }

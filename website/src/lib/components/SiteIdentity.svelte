@@ -9,14 +9,21 @@
 		origin,
 		merchant,
 		site,
-		title = ''
-	}: { origin: string; merchant: string; site?: SiteDeclaration; title?: string } = $props();
+		title = '',
+		compact = false
+	}: {
+		origin: string;
+		merchant: string;
+		site?: SiteDeclaration;
+		title?: string;
+		compact?: boolean;
+	} = $props();
 	let logoFailed = $state(false);
 	const host = $derived(origin ? new URL(origin).host : `@${merchant}`);
 	const declared = $derived(!!site?.verified && !!site.logo && !logoFailed);
 </script>
 
-<div class="identity">
+<div class="identity" class:compact>
 	{#if declared}
 		<img
 			class="logo"
@@ -88,5 +95,29 @@
 		margin: 10px 0 0;
 		font-size: 12px;
 		color: var(--warn);
+	}
+	.identity.compact {
+		gap: 10px;
+	}
+	.identity.compact .logo {
+		width: 28px;
+		height: 28px;
+		border-radius: 7px;
+		font-size: 13px;
+	}
+	.identity.compact .who {
+		flex-direction: row;
+		align-items: baseline;
+		gap: 6px;
+	}
+	.identity.compact .title {
+		font-size: 14px;
+		font-weight: 600;
+		flex: none;
+	}
+	.identity.compact .host {
+		min-width: 0;
+		overflow: hidden;
+		text-overflow: ellipsis;
 	}
 </style>

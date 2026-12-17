@@ -161,5 +161,8 @@
 	"assetNetworksLabel": "Сеть",
 	"assetOptionsLabel": "Валюта и сеть",
 	"assetOn": "в сети {network}",
-	"assetOnNote": "в сети {network} · {note}"
+	"assetOnNote": "в сети {network} · {note}",
+	"details": "Детали",
+	"changeNetwork": "Сменить",
+	"tokenContract": "Контракт {symbol}"
 }

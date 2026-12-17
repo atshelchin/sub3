@@ -145,5 +145,8 @@
 	"assetNetworksLabel": "Ağ",
 	"assetOptionsLabel": "Para birimi ve ağ",
 	"assetOn": "{network} ağında",
-	"assetOnNote": "{network} ağında · {note}"
+	"assetOnNote": "{network} ağında · {note}",
+	"details": "Detaylar",
+	"changeNetwork": "Değiştir",
+	"tokenContract": "{symbol} sözleşmesi"
 }

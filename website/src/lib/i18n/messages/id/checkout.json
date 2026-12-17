@@ -137,5 +137,8 @@
 	"assetNetworksLabel": "Jaringan",
 	"assetOptionsLabel": "Mata uang dan jaringan",
 	"assetOn": "di {network}",
-	"assetOnNote": "di {network} · {note}"
+	"assetOnNote": "di {network} · {note}",
+	"details": "Rincian",
+	"changeNetwork": "Ubah",
+	"tokenContract": "Kontrak {symbol}"
 }

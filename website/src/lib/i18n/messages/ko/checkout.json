@@ -137,5 +137,8 @@
 	"assetNetworksLabel": "네트워크",
 	"assetOptionsLabel": "통화와 네트워크",
 	"assetOn": "{network} 네트워크",
-	"assetOnNote": "{network} 네트워크 · {note}"
+	"assetOnNote": "{network} 네트워크 · {note}",
+	"details": "상세",
+	"changeNetwork": "변경",
+	"tokenContract": "{symbol} 컨트랙트"
 }

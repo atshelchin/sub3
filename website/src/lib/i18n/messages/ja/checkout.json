@@ -137,5 +137,8 @@
 	"assetNetworksLabel": "ネットワーク",
 	"assetOptionsLabel": "通貨とネットワーク",
 	"assetOn": "{network}上",
-	"assetOnNote": "{network}上 · {note}"
+	"assetOnNote": "{network}上 · {note}",
+	"details": "内訳",
+	"changeNetwork": "変更",
+	"tokenContract": "{symbol} コントラクト"
 }

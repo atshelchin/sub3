@@ -153,5 +153,8 @@
 	"assetNetworksLabel": "Red",
 	"assetOptionsLabel": "Moneda y red",
 	"assetOn": "en {network}",
-	"assetOnNote": "en {network} · {note}"
+	"assetOnNote": "en {network} · {note}",
+	"details": "Detalles",
+	"changeNetwork": "Cambiar",
+	"tokenContract": "Contrato de {symbol}"
 }

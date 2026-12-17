@@ -137,5 +137,8 @@
 	"assetNetworksLabel": "Mạng",
 	"assetOptionsLabel": "Loại tiền và mạng",
 	"assetOn": "trên {network}",
-	"assetOnNote": "trên {network} · {note}"
+	"assetOnNote": "trên {network} · {note}",
+	"details": "Chi tiết",
+	"changeNetwork": "Đổi",
+	"tokenContract": "Hợp đồng {symbol}"
 }

@@ -153,5 +153,8 @@
 	"assetNetworksLabel": "Réseau",
 	"assetOptionsLabel": "Devise et réseau",
 	"assetOn": "sur {network}",
-	"assetOnNote": "sur {network} · {note}"
+	"assetOnNote": "sur {network} · {note}",
+	"details": "Détails",
+	"changeNetwork": "Changer",
+	"tokenContract": "Contrat {symbol}"
 }

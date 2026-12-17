@@ -1,21 +1,83 @@
 <script lang="ts">
-	// What the user pays with: a stablecoin, on one of the networks it can be paid on. With one network (the usual
-	// case) it is a single preselected option. With several, the currency is named once and the person chooses the
-	// network: it is the same money everywhere, only where it is paid from differs.
+	// What the user pays with: a stablecoin, on one of the networks it can be paid on. With one network, a single
+	// quiet row is shown. With several, it collapses to the active network by default and expands cleanly on click,
+	// sorting funded chains first once a wallet is connected.
 	import type { Network } from '#lib/api.ts';
-	import { t } from '#lib/i18n/index.ts';
+	import { t, tokenAmount } from '#lib/i18n/index.ts';
 
 	/** One way to pay: a network and its stablecoin. `note` says what choosing it adds (a crossing fee). */
 	export type PayOption = Pick<Network, 'chainId' | 'token' | 'symbol' | 'name'> & {
+		decimals?: number;
 		testnet?: boolean;
 		note?: string;
+		balance?: bigint;
+		sufficient?: boolean;
 	};
 
 	let {
 		options,
 		selected = $bindable(0),
-		disabled = false
-	}: { options: PayOption[]; selected?: number; disabled?: boolean } = $props();
+		disabled = false,
+		walletLinked = false,
+		onpick
+	}: {
+		options: PayOption[];
+		selected?: number;
+		disabled?: boolean;
+		walletLinked?: boolean;
+		onpick?: (index: number) => void;
+	} = $props();
+
+	let open = $state(false);
+
+	$effect(() => {
+		if (disabled || options.length <= 1) open = false;
+	});
+
+	function chainColor(chainId: number, name: string): string {
+		if (chainId === 8453 || chainId === 84532 || /base/i.test(name)) return '#0052FF';
+		if (chainId === 42161 || chainId === 421614 || /arbitrum/i.test(name)) return '#28A0F0';
+		if (chainId === 10 || chainId === 11155420 || /optimism|\bop\b/i.test(name)) return '#FF0420';
+		if (chainId === 137 || chainId === 80002 || /polygon/i.test(name)) return '#8247E5';
+		if (chainId === 1 || chainId === 11155111 || /ethereum/i.test(name)) return '#627EEA';
+		return 'var(--text)';
+	}
+
+	function formatBalance(opt: PayOption): string {
+		if (opt.balance === undefined) return '…';
+		return `${tokenAmount(opt.balance, opt.decimals ?? 6, { cut: true, bare: true })} ${opt.symbol}`;
+	}
+
+	const current = $derived(options[selected] ?? options[0]);
+
+	const orderedOptions = $derived.by(() => {
+		const indexed = options.map((opt, index) => ({ opt, index }));
+		if (!walletLinked) return indexed;
+		return indexed.sort((a, b) => {
+			const rank = (o: PayOption) => {
+				if (o.sufficient) return 3;
+				if (o.balance !== undefined && o.balance > 0n) return 2;
+				if (o.balance === undefined) return 1;
+				return 0;
+			};
+			const diff = rank(b.opt) - rank(a.opt);
+			if (diff !== 0) return diff;
+			if (
+				a.opt.balance !== undefined &&
+				b.opt.balance !== undefined &&
+				b.opt.balance !== a.opt.balance
+			) {
+				return b.opt.balance > a.opt.balance ? 1 : -1;
+			}
+			return a.index - b.index;
+		});
+	});
+
+	function pick(index: number) {
+		selected = index;
+		open = false;
+		onpick?.(index);
+	}
 </script>
 
 {#snippet coin(symbol: string)}
@@ -36,67 +98,118 @@
 	{/if}
 {/snippet}
 
-{#snippet mark()}
-	<span class="check" aria-hidden="true">
-		<svg viewBox="0 0 16 16"><path d="M4 8.5 6.8 11 12 5.5" /></svg>
-	</span>
+{#snippet tick()}
+	<svg class="tick" viewBox="0 0 16 16" aria-hidden="true"
+		><path d="M3.5 8.5 6.5 11.5 12.5 5" /></svg
+	>
 {/snippet}
 
 <div class="pay">
-	{#if options.length > 1}
-		<!-- One currency, several networks: the currency once, then the choice of network. -->
-		<div class="asset">
-			<span class="token">{@render coin(options[0].symbol)}</span>
-			<span class="symbol grow">{options[0].symbol}</span>
-			{#if options[0].testnet}<span class="tag">{t('checkout.assetTestnet')}</span>{/if}
-		</div>
-		<!-- A list, one line per network: it stays readable with four or five of them. -->
-		<div class="networks" role="radiogroup" aria-label={t('checkout.assetNetworksLabel')}>
-			{#each options as net, i (`${net.chainId}:${net.token}`)}
-				<button
-					type="button"
-					role="radio"
-					class="choice"
-					{disabled}
-					aria-checked={selected === i}
-					class:selected={selected === i}
-					onclick={() => (selected = i)}
-				>
-					{@render mark()}
-					<span class="name">{net.name}</span>
-					{#if net.note}<span class="note">{net.note}</span>{/if}
-				</button>
-			{/each}
-		</div>
-	{:else}
-		<div class="options" role="radiogroup" aria-label={t('checkout.assetOptionsLabel')}>
-			{#each options as net, i (`${net.chainId}:${net.token}`)}
-				<button
-					type="button"
-					role="radio"
-					{disabled}
-					aria-checked={selected === i}
-					class:selected={selected === i}
-					onclick={() => (selected = i)}
-				>
-					<span class="token">
-						{@render coin(net.symbol)}
-						<span class="chain" class:test={net.testnet} title={net.name} aria-hidden="true"
-							>{net.name.slice(0, 1)}</span
-						>
+	{#if options.length > 1 && current}
+		<div class="picker" class:expanded={open}>
+			<button
+				type="button"
+				class="summary"
+				{disabled}
+				aria-expanded={open}
+				onclick={() => (open = !open)}
+			>
+				<span class="token">
+					{@render coin(current.symbol)}
+					<span
+						class="chain-dot"
+						style:background={chainColor(current.chainId, current.name)}
+						aria-hidden="true"
+					></span>
+				</span>
+				<span class="summary-main">
+					<span class="summary-top">
+						<span class="symbol">{current.symbol}</span>
+						<span class="net-name">{current.name}</span>
+						{#if current.testnet}<span class="tag">{t('checkout.assetTestnet')}</span>{/if}
 					</span>
-					<span class="text">
-						<span class="symbol">{net.symbol}</span>
-						<span class="network"
-							>{net.note
-								? t('checkout.assetOnNote', { network: net.name, note: net.note })
-								: t('checkout.assetOn', { network: net.name })}</span
+					{#if current.note}
+						<span class="summary-note">{current.note}</span>
+					{/if}
+				</span>
+				<span class="summary-right">
+					{#if walletLinked}
+						<span class="summary-bal" class:warn={current.sufficient === false}
+							>{formatBalance(current)}</span
 						>
+					{/if}
+					{#if !disabled}
+						<span class="switch-cue">
+							{t('checkout.changeNetwork')}
+							<svg class="chev" class:open viewBox="0 0 12 12" aria-hidden="true"
+								><path d="M3 4.5 6 7.5 9 4.5" /></svg
+							>
+						</span>
+					{/if}
+				</span>
+			</button>
+
+			{#if open}
+				<div class="networks" role="radiogroup" aria-label={t('checkout.assetNetworksLabel')}>
+					{#each orderedOptions as { opt, index } (`${opt.chainId}:${opt.token}`)}
+						<button
+							type="button"
+							role="radio"
+							class="choice"
+							{disabled}
+							aria-checked={selected === index}
+							class:selected={selected === index}
+							class:empty={walletLinked && opt.balance === 0n}
+							onclick={() => pick(index)}
+						>
+							<span
+								class="dot-chain"
+								style:background={chainColor(opt.chainId, opt.name)}
+								aria-hidden="true"
+							></span>
+							<span class="name">{opt.name}</span>
+							<span class="choice-meta">
+								{#if opt.note}<span class="note">{opt.note}</span>{/if}
+								{#if walletLinked}
+									<span class="bal" class:good={opt.sufficient === true}>{formatBalance(opt)}</span>
+								{/if}
+								<span class="mark" aria-hidden="true">
+									{#if selected === index}{@render tick()}{/if}
+								</span>
+							</span>
+						</button>
+					{/each}
+				</div>
+			{/if}
+		</div>
+	{:else if current}
+		<div class="single" role="radiogroup" aria-label={t('checkout.assetOptionsLabel')}>
+			<div class="static-row">
+				<span class="token">
+					{@render coin(current.symbol)}
+					<span
+						class="chain-dot"
+						style:background={chainColor(current.chainId, current.name)}
+						aria-hidden="true"
+					></span>
+				</span>
+				<span class="summary-main">
+					<span class="summary-top">
+						<span class="symbol">{current.symbol}</span>
+						{#if current.testnet}<span class="tag">{t('checkout.assetTestnet')}</span>{/if}
 					</span>
-					{#if net.testnet}<span class="tag">{t('checkout.assetTestnet')}</span>{/if}
-					{@render mark()}
-				</button>
-			{/each}
+					<span class="summary-note">
+						{current.note
+							? t('checkout.assetOnNote', { network: current.name, note: current.note })
+							: t('checkout.assetOn', { network: current.name })}
+					</span>
+				</span>
+				{#if walletLinked}
+					<span class="summary-bal" class:warn={current.sufficient === false}
+						>{formatBalance(current)}</span
+					>
+				{/if}
+			</div>
 		</div>
 	{/if}
 </div>
@@ -105,157 +218,227 @@
 	.pay {
 		margin: 0;
 	}
-	.options {
-		display: grid;
-		/* Never wider than the card, whatever an option says. */
-		grid-template-columns: minmax(0, 1fr);
-		gap: 8px;
-	}
-	.asset {
-		display: flex;
-		align-items: center;
-		gap: 12px;
-		padding: 2px 2px 12px;
-	}
-	.grow {
-		flex: 1;
-	}
-	.networks {
+	.picker,
+	.single {
 		border: 1px solid var(--line);
 		border-radius: 12px;
-		overflow: hidden;
-	}
-	button {
-		display: flex;
-		align-items: center;
-		gap: 12px;
-		width: 100%;
-		height: auto;
-		padding: 14px;
-		text-align: left;
-		font: inherit;
-		color: var(--text);
 		background: var(--surface);
-		border: 1px solid var(--line);
-		border-radius: 12px;
-		cursor: pointer;
-		transition:
-			border-color 0.15s,
-			background 0.15s;
+		overflow: hidden;
+		transition: border-color 0.15s;
 	}
-	button.choice {
+	.picker.expanded {
+		border-color: var(--line-strong);
+	}
+	.summary,
+	.static-row {
+		display: flex;
+		align-items: center;
 		gap: 10px;
-		padding: 11px 14px;
+		width: 100%;
+		min-height: 54px;
+		padding: 10px 12px;
+		text-align: left;
+		background: var(--surface);
+	}
+	.summary {
+		height: auto;
 		border: 0;
 		border-radius: 0;
+		font: inherit;
+		color: var(--text);
+		cursor: pointer;
+		white-space: normal;
+	}
+	.summary:hover:enabled {
+		background: var(--surface-2);
+	}
+	.summary:disabled {
+		cursor: default;
+		opacity: 1;
+	}
+	.token {
+		position: relative;
+		width: 28px;
+		height: 28px;
+		flex: none;
+	}
+	.token :global(svg),
+	.coin {
+		width: 28px;
+		height: 28px;
+	}
+	.coin {
+		display: grid;
+		place-items: center;
+		border-radius: 50%;
+		background: var(--text);
+		color: var(--surface);
+		font-size: 13px;
+		font-weight: 700;
+	}
+	.chain-dot {
+		position: absolute;
+		right: -2px;
+		bottom: -2px;
+		width: 10px;
+		height: 10px;
+		border-radius: 50%;
+		border: 2px solid var(--surface);
+	}
+	.summary-main {
+		display: flex;
+		flex-direction: column;
+		min-width: 0;
+		flex: 1;
+		line-height: 1.3;
+		gap: 2px;
+	}
+	.summary-top {
+		display: flex;
+		align-items: center;
+		gap: 5px;
+		min-width: 0;
+		flex-wrap: wrap;
+	}
+	.symbol {
+		font-weight: 600;
+		font-size: 14px;
+	}
+	.net-name {
+		font-weight: 500;
+		font-size: 14px;
+		color: var(--text);
+	}
+	.summary-note {
+		font-size: 12px;
+		color: var(--muted);
+	}
+	.summary-right {
+		display: flex;
+		flex-direction: column;
+		align-items: flex-end;
+		flex: none;
+		gap: 2px;
+		line-height: 1.3;
+	}
+	.summary-bal {
+		font-size: 13px;
+		font-weight: 500;
+		font-variant-numeric: tabular-nums;
+	}
+	.switch-cue {
+		display: inline-flex;
+		align-items: center;
+		gap: 3px;
+		font-size: 12px;
+		color: var(--muted);
+	}
+	.chev {
+		width: 12px;
+		height: 12px;
+		fill: none;
+		stroke: currentColor;
+		stroke-width: 1.6;
+		stroke-linecap: round;
+		stroke-linejoin: round;
+		transition: transform 0.15s;
+	}
+	.chev.open {
+		transform: rotate(180deg);
+	}
+	.tag {
+		font-size: 10.5px;
+		font-weight: 600;
+		padding: 1px 6px;
+		border-radius: 999px;
+		color: var(--warn);
+		background: color-mix(in srgb, var(--warn) 12%, transparent);
+	}
+	.networks {
+		border-top: 1px solid var(--line);
+		background: var(--surface);
+	}
+	button.choice {
+		display: flex;
+		align-items: center;
+		gap: 9px;
+		width: 100%;
+		height: auto;
+		min-height: 42px;
+		padding: 9px 12px;
+		text-align: left;
+		font: inherit;
+		font-size: 13.5px;
+		color: var(--text);
+		background: var(--surface);
+		border: 0;
+		border-radius: 0;
+		cursor: pointer;
+		white-space: normal;
 	}
 	button.choice + button.choice {
 		border-top: 1px solid var(--line);
+	}
+	button.choice:hover:enabled {
+		background: var(--surface-2);
+	}
+	button.choice.selected {
+		background: var(--surface-2);
+	}
+	button.choice.empty {
+		opacity: 0.58;
+	}
+	button.choice.empty:hover:enabled {
+		opacity: 0.85;
+	}
+	.dot-chain {
+		width: 8px;
+		height: 8px;
+		border-radius: 50%;
+		flex: none;
 	}
 	.name {
 		flex: 1;
 		min-width: 0;
 		font-weight: 500;
 	}
-	button.selected .name {
+	button.choice.selected .name {
 		font-weight: 600;
+	}
+	.choice-meta {
+		display: flex;
+		align-items: center;
+		gap: 8px;
+		flex: none;
 	}
 	.note {
-		flex: none;
-		font-size: 13px;
+		font-size: 12px;
 		color: var(--muted);
 	}
-	button:disabled {
-		cursor: default;
-	}
-	button:enabled:hover {
-		border-color: var(--line-strong);
-	}
-	button.selected {
-		border-color: var(--selected);
-		background: var(--surface-2);
-	}
-	.token {
-		position: relative;
-		width: 34px;
-		height: 34px;
-		flex: none;
-	}
-	.token :global(svg),
-	.coin {
-		width: 34px;
-		height: 34px;
-	}
-	.coin {
-		display: grid;
-		place-items: center;
-		border-radius: 50%;
-		background: var(--text);
-		color: var(--surface);
-		font-weight: 700;
-	}
-	.chain {
-		position: absolute;
-		right: -3px;
-		bottom: -3px;
-		display: grid;
-		place-items: center;
-		width: 16px;
-		height: 16px;
-		border-radius: 50%;
-		border: 2px solid var(--surface);
-		background: var(--text);
-		color: var(--surface);
-		font-size: 9px;
-		font-weight: 700;
-	}
-	.text {
-		display: grid;
-		/* The text wraps inside its own column; the tag and the mark keep their place beside it. */
-		grid-template-columns: minmax(0, 1fr);
-		flex: 1;
-		min-width: 0;
-		line-height: 1.3;
-	}
-	.symbol {
-		font-weight: 600;
-	}
-	.network {
-		font-size: 13px;
+	.bal {
+		font-size: 12px;
+		font-weight: 500;
+		font-variant-numeric: tabular-nums;
 		color: var(--muted);
-		overflow-wrap: anywhere;
 	}
-	.tag {
-		font-size: 11px;
-		font-weight: 600;
-		padding: 2px 8px;
-		border-radius: 999px;
-		color: var(--warn);
-		background: color-mix(in srgb, var(--warn) 12%, transparent);
+	.bal.good {
+		color: var(--good);
 	}
-	.check {
+	.mark {
 		display: grid;
 		place-items: center;
-		width: 20px;
-		height: 20px;
+		width: 14px;
+		height: 14px;
 		flex: none;
-		border-radius: 50%;
-		border: 1.5px solid var(--line-strong);
+		color: var(--text);
 	}
-	.check :global(svg) {
-		width: 12px;
-		height: 12px;
+	.tick {
+		width: 14px;
+		height: 14px;
 		fill: none;
-		stroke: transparent;
+		stroke: currentColor;
 		stroke-width: 2;
 		stroke-linecap: round;
 		stroke-linejoin: round;
-	}
-	button.selected .check {
-		border-color: var(--selected);
-		background: var(--selected);
-	}
-	button.selected .check :global(svg) {
-		stroke: var(--surface);
 	}
 </style>

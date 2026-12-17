@@ -137,5 +137,8 @@
 	"assetNetworksLabel": "网络",
 	"assetOptionsLabel": "币种和网络",
 	"assetOn": "{network} 网络",
-	"assetOnNote": "{network} 网络 · {note}"
+	"assetOnNote": "{network} 网络 · {note}",
+	"details": "明细",
+	"changeNetwork": "切换",
+	"tokenContract": "{symbol} 合约"
 }

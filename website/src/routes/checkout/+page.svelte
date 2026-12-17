@@ -100,16 +100,19 @@
 	let fixedUnits: number | null = $state(null);
 	let units = $state(1);
 	let link: WalletLink | undefined = $state();
-	let balance: bigint | undefined = $state();
+	let balances = $state<Record<number, bigint | undefined>>({});
+	let settledBalancesFor = $state('');
+	let userPickedNetwork = $state(false);
+	let autoSelectedFor = $state('');
+	let showDetails = $state(false);
 	let accessState: Access | null | undefined = $state();
 	let acknowledged = $state(false);
 	let step: Step | 'signing' | 'crossing' | 'idle' | 'done' = $state('idle');
 	// Paying with USDC on another network (INTERFACES.md §2.9): which way to pay is chosen (0: this network), what
-	// it takes there, the payer's balance there, and what the paying address is on both networks.
+	// it takes there, and what the paying address is on both networks.
 	let chosen = $state(0);
 	let lastQuote: Crossing | undefined = $state();
 	let crossingIssue = $state('');
-	let sourceBalance: bigint | undefined = $state();
 	let account: SameAccount | undefined = $state();
 	let sameAddress = $state(false);
 	let pending = $state(false);
@@ -213,6 +216,8 @@
 	// Other networks to pay from. An upgrade is the member's own transaction on this network, so it has none.
 	const sources = $derived(net?.router && action !== 'upgrade' ? (net.sources ?? []) : []);
 	const source = $derived(chosen > 0 ? sources[chosen - 1] : undefined);
+	const balance = $derived(net ? balances[net.chainId] : undefined);
+	const sourceBalance = $derived(source ? balances[source.chainId] : undefined);
 	const crossingUrl = $derived(
 		source && prod && item && payer && beneficiary
 			? purchaseUrl(prod.product, item.key, {
@@ -226,19 +231,41 @@
 	// Invalidate a previous choice immediately, including before the quote effect runs.
 	const crossing = $derived(lastQuote?.url === crossingUrl ? lastQuote : undefined);
 	const carrying = $derived(crossing && split ? crossing.amount - split.total : 0n);
+	const estimatedCrossing = $derived(
+		source && split ? split.total + BigInt(source.relayFee) : undefined
+	);
 	const payOptions = $derived(
 		net
 			? [
-					sources.length ? { ...net, note: t('checkout.noExtraFee') } : net,
-					...sources.map((s) => ({
-						...s,
-						testnet: net!.testnet,
-						// The configured charge is a minimum. Larger transfers can cost more.
-						note:
+					{
+						...net,
+						note: sources.length ? t('checkout.noExtraFee') : undefined,
+						balance: balances[net.chainId],
+						sufficient:
+							balances[net.chainId] !== undefined && split
+								? balances[net.chainId]! >= split.total
+								: undefined
+					},
+					...sources.map((s) => {
+						const bal = balances[s.chainId];
+						const needed =
 							s === source && crossing
-								? t('checkout.crossingFee', { fee: money(carrying, s.decimals) })
-								: t('checkout.crossingFeeFrom', { fee: money(s.relayFee, s.decimals) })
-					}))
+								? crossing.amount
+								: split
+									? split.total + BigInt(s.relayFee)
+									: undefined;
+						return {
+							...s,
+							testnet: net!.testnet,
+							balance: bal,
+							sufficient: bal !== undefined && needed !== undefined ? bal >= needed : undefined,
+							// The configured charge is a minimum. Larger transfers can cost more.
+							note:
+								s === source && crossing
+									? t('checkout.crossingFee', { fee: money(carrying, s.decimals) })
+									: t('checkout.crossingFeeFrom', { fee: money(s.relayFee, s.decimals) })
+						};
+					})
 				]
 			: []
 	);
@@ -356,21 +383,59 @@
 		};
 	});
 
-	// The payer's balance on the chosen network, and what the paying address is there and here.
+	// Parallel USDC balances across this network and every offered source network.
+	$effect(() => {
+		const n = net;
+		const srcs = sources;
+		const who = payer as Address | undefined;
+		balances = {};
+		settledBalancesFor = '';
+		if (!n || !who) return;
+		let cancelled = false;
+		const chains = [n, ...srcs];
+		Promise.allSettled(
+			chains.map((chain) =>
+				balanceOf(chain, who).then((b) => {
+					if (!cancelled) balances = { ...balances, [chain.chainId]: b };
+				})
+			)
+		).then(() => {
+			if (!cancelled) settledBalancesFor = who;
+		});
+		return () => {
+			cancelled = true;
+		};
+	});
+
+	// On first connect, automatically pick a funded source chain if this network lacks enough balance.
+	$effect(() => {
+		const who = payer;
+		const n = net;
+		const s = split;
+		if (!who || !n || !s || step !== 'idle' || userPickedNetwork || autoSelectedFor === who) return;
+		const directBal = balances[n.chainId];
+		if (directBal !== undefined && directBal >= s.total) {
+			autoSelectedFor = who;
+			return;
+		}
+		if (settledBalancesFor !== who) return;
+		autoSelectedFor = who;
+		const funded = sources.findIndex((src) => {
+			const b = balances[src.chainId];
+			return b !== undefined && b >= s.total + BigInt(src.relayFee);
+		});
+		if (funded >= 0) chosen = funded + 1;
+	});
+
+	// What the paying address is here and on the chosen source network.
 	$effect(() => {
 		const s = source;
 		const n = net;
 		const who = payer as Address | undefined;
-		sourceBalance = undefined;
 		account = undefined;
 		sameAddress = false;
 		if (!s || !n || !who) return;
 		let cancelled = false;
-		balanceOf(s, who)
-			.then((b) => {
-				if (!cancelled) sourceBalance = b;
-			})
-			.catch(() => {});
 		accountOn(n, s, who)
 			.then((a) => {
 				if (!cancelled) account = sameAccount(a);
@@ -411,13 +476,14 @@
 	async function linked(l: WalletLink) {
 		link = l;
 		error = '';
-		if (net) balance = await balanceOf(net, l.accounts[0] as Address).catch(() => undefined);
 	}
 
 	function switchWallet() {
 		link = undefined;
-		balance = undefined;
-		sourceBalance = undefined;
+		balances = {};
+		settledBalancesFor = '';
+		userPickedNetwork = false;
+		autoSelectedFor = '';
 		account = undefined;
 		sameAddress = false;
 		error = '';
@@ -840,12 +906,13 @@
 		</div>
 	{:else if prod && item && site && net}
 		<div class="card raised order">
-			<section class="step">
+			<section class="step header-step">
 				<SiteIdentity
 					origin={site.mode === 'direct' ? (declaration?.origin ?? '') : site.origin}
 					merchant={prod.merchant.handle}
 					site={declaration}
 					title={prod.name || prod.product}
+					compact
 				/>
 				<div class="item row between">
 					<div>
@@ -921,309 +988,331 @@
 				{/if}
 			</section>
 
-			<section class="step">
-				{#if split}
-					<dl class="split small">
-						<div>
-							<dt class="payee">
-								{t('checkout.payeeTo')}
-								{#if prod.merchant.verified && !merchantLogoFailed}
-									<img
-										src={prod.merchant.verified.logo}
-										alt=""
-										width="14"
-										height="14"
-										onerror={() => (merchantLogoFailed = true)}
-									/>
-								{/if}
-								<strong>@{prod.merchant.handle}</strong>
-								{#if explorerBase}
-									<a
-										class="address mono"
-										href="{explorerBase}/address/{prod.merchant.payTo}"
-										target="_blank"
-										rel="external noreferrer"
-										title={t('checkout.payeeAddressTitle', {
-											address: prod.merchant.payTo,
-											network: net.name
-										})}>{shortAddress(prod.merchant.payTo)} ↗</a
-									>
-								{:else}
-									<span class="address mono" title={prod.merchant.payTo}
-										>{shortAddress(prod.merchant.payTo)}</span
-									>
-								{/if}
-							</dt>
-							<dd>{money(split.net, dec)}</dd>
-						</div>
-						<div>
-							<dt>
-								{t('checkout.feeLabel', {
-									percent: number(0.01, { style: 'percent' }),
-									flat: money(feeFlat(dec), dec)
-								})}
-							</dt>
-							<dd>{money(split.fee, dec)}</dd>
-						</div>
-						{#if source}
-							<div>
-								<dt>{t('checkout.carriedLabel', { from: source.name, to: net.name })}</dt>
-								<dd>{crossing ? money(carrying, dec) : '…'}</dd>
-							</div>
-							<div>
-								<dt>{t('checkout.networkFee')}</dt>
-								<dd>{t('checkout.networkFeeNone')}</dd>
-							</div>
-							<div class="total">
-								<dt>{t('checkout.total')}</dt>
-								<dd>
-									{t('checkout.totalOn', {
-										amount: crossing ? tokenAmount(crossing.amount, dec) : '…',
-										symbol: source.symbol,
-										network: source.name
-									})}
-								</dd>
-							</div>
-						{:else}
-							<div>
-								<dt>{t('checkout.networkFee')}</dt>
-								<dd>{t('checkout.networkFeeWallet')}</dd>
-							</div>
-							<div class="total">
-								<dt>{t('checkout.total')}</dt>
-								<dd>
-									{t('checkout.totalAmount', {
-										amount: tokenAmount(split.total, dec),
-										symbol: net.symbol
-									})}
-								</dd>
-							</div>
-						{/if}
-					</dl>
-				{/if}
-			</section>
-
-			<section class="step">
-				<h3>
-					{t('checkout.payWith')}
-					{#if source?.explorer}
-						<a
-							class="contract mono"
-							href="{source.explorer.replace(/\/$/, '')}/address/{source.token}"
-							target="_blank"
-							rel="external noreferrer"
-							title={t('checkout.tokenContractTitleOn', {
-								symbol: source.symbol,
-								address: source.token,
-								network: source.name
-							})}>{shortAddress(source.token)} ↗</a
-						>
-					{:else if !source && net.explorer}
-						<a
-							class="contract mono"
-							href="{explorerBase}/address/{net.token}"
-							target="_blank"
-							rel="external noreferrer"
-							title={t('checkout.tokenContractTitle', { symbol: net.symbol, address: net.token })}
-							>{shortAddress(net.token)} ↗</a
-						>
-					{/if}
-				</h3>
-				<PaymentAsset options={payOptions} bind:selected={chosen} disabled={step !== 'idle'} />
-				{#if source}
-					<ul class="facts small">
-						<li>{t('checkout.factSignature')}</li>
-						<li>{t('checkout.factRefund', { network: net.name })}</li>
-					</ul>
-				{:else if net.router && (net.sources ?? []).length && action === 'upgrade'}
+			<section class="step payment-step">
+				<h3>{t('checkout.payWith')}</h3>
+				<PaymentAsset
+					options={payOptions}
+					bind:selected={chosen}
+					disabled={step !== 'idle'}
+					walletLinked={!!link}
+					onpick={() => (userPickedNetwork = true)}
+				/>
+				{#if !source && net.router && (net.sources ?? []).length && action === 'upgrade'}
 					<p class="hint small">
 						{t('checkout.upgradeHereOnly', { network: net.name })}
 					</p>
 				{/if}
+				{#if link}
+					<div class="wallet-bar">
+						<span class="muted">{t('checkout.walletLabel')}</span>
+						{#if explorerBase}
+							<a
+								class="address mono"
+								href="{explorerBase}/address/{link.accounts[0]}"
+								target="_blank"
+								rel="external noreferrer"
+								title={t('checkout.walletAddressTitle', {
+									address: link.accounts[0],
+									network: net.name
+								})}>{shortAddress(link.accounts[0])} ↗</a
+							>
+						{:else}
+							<span class="address mono">{shortAddress(link.accounts[0])}</span>
+						{/if}
+						{#if step === 'idle'}
+							<button type="button" class="ghost small switch-wallet" onclick={switchWallet}
+								>{t('account.otherWallet')}</button
+							>
+						{/if}
+					</div>
+				{/if}
 			</section>
-		</div>
 
-		{#if decision && 'blocked' in decision}
-			{#if decision.blocked === 'owned'}
-				<p class="notice">{t('checkout.noticeOwned', { name: item.name })}</p>
-			{:else if decision.blocked === 'inactive'}
-				<p class="notice">
-					{t('checkout.noticeInactive', { name: item.name })}
-				</p>
-			{:else}
-				<p class="notice">
-					{sentences(
-						t(forSomeoneElse ? 'checkout.noticeTierOther' : 'checkout.noticeTierOwn', {
-							tier: currentTier?.name ?? membership?.tier ?? '',
-							date: date(decision.until)
-						}),
-						t(decision.higher ? 'checkout.noticeTierHigher' : 'checkout.noticeTierSwitch', {
-							name: item.name,
-							date: date(decision.until)
-						})
-					)}
-				</p>
-			{/if}
-		{/if}
-
-		{#if action === 'upgrade' && membership}
-			<div class="forfeit" role="alert">
-				<svg class="warn-icon" viewBox="0 0 20 20" aria-hidden="true"
-					><path
-						d="M10 3.2 18 17H2L10 3.2Z"
-						fill="none"
-						stroke="currentColor"
-						stroke-width="1.6"
-						stroke-linejoin="round"
-					/><path
-						d="M10 8.2v4"
-						stroke="currentColor"
-						stroke-width="1.6"
-						stroke-linecap="round"
-					/><circle cx="10" cy="14.6" r="0.9" fill="currentColor" /></svg
-				>
-				<div class="forfeit-body">
-					<strong
-						>{t('checkout.upgradeEnds', { tier: currentTier?.name ?? membership.tier })}</strong
-					>
-					<p>
-						{t('checkout.upgradeForfeit', {
-							name: item.name,
-							tier: currentTier?.name ?? membership.tier,
-							date: date(membership.end)
-						})}
-					</p>
-					<label class="ack"
-						><input type="checkbox" bind:checked={acknowledged} /> {t('checkout.upgradeAck')}</label
-					>
-				</div>
-			</div>
-		{/if}
-
-		<div class="card stack second">
-			<h3 class="wallet-title">
-				{link ? t('checkout.walletTitleLinked') : t('checkout.walletTitle')}
-				{#if link && step === 'idle'}
-					<button type="button" class="ghost small switch-wallet" onclick={switchWallet}
-						>{t('account.otherWallet')}</button
-					>
-				{/if}
-			</h3>
-			{#if !link}
-				<ConnectWallet origin={site.origin} purpose="pay" onlinked={linked} />
-			{:else}
-				<div class="row between small">
-					<span class="muted">{t('checkout.walletLabel')}</span>
-					{#if explorerBase}
-						<a
-							class="address mono"
-							href="{explorerBase}/address/{link.accounts[0]}"
-							target="_blank"
-							rel="external noreferrer"
-							title={t('checkout.walletAddressTitle', {
-								address: link.accounts[0],
-								network: net.name
-							})}>{shortAddress(link.accounts[0])} ↗</a
-						>
-					{:else}
-						<span class="mono">{shortAddress(link.accounts[0])}</span>
-					{/if}
-				</div>
-				<div class="row between small">
-					<span class="muted">{t('checkout.balanceLabel')}</span>
+			<section class="step checkout-footer">
+				{#if split}
+					<div class="total-row">
+						<div class="total-left">
+							<strong>{t('checkout.total')}</strong>
+							<button
+								type="button"
+								class="details-toggle"
+								aria-expanded={showDetails}
+								onclick={() => (showDetails = !showDetails)}
+							>
+								{t('checkout.details')}
+								<svg class="chev" class:open={showDetails} viewBox="0 0 12 12" aria-hidden="true"
+									><path d="M3 4.5 6 7.5 9 4.5" /></svg
+								>
+							</button>
+						</div>
+						<strong class="total-value">
+							{#if source}
+								{#if crossing}
+									{t('checkout.totalAmount', {
+										amount: tokenAmount(crossing.amount, dec),
+										symbol: source.symbol
+									})}
+								{:else if estimatedCrossing !== undefined}
+									~{t('checkout.totalAmount', {
+										amount: tokenAmount(estimatedCrossing, dec),
+										symbol: source.symbol
+									})}
+								{/if}
+							{:else}
+								{t('checkout.totalAmount', {
+									amount: tokenAmount(split.total, dec),
+									symbol: net.symbol
+								})}
+							{/if}
+						</strong>
+					</div>
 					{#if source}
-						<span class:warn={sourceBalance !== undefined && !!crossing && !enough}
-							>{sourceBalance === undefined
-								? '…'
-								: t('checkout.balanceOn', {
-										amount: tokenAmount(sourceBalance, dec, { cut: true, bare: true }),
-										symbol: source.symbol,
-										network: source.name
-									})}</span
-						>
-					{:else}
-						<span class:warn={balance !== undefined && !enough}
-							>{balance === undefined
-								? '…'
-								: t('checkout.balanceOn', {
-										amount: tokenAmount(balance, dec, { cut: true, bare: true }),
-										symbol: net.symbol,
-										network: net.name
-									})}</span
-						>
+						<p class="quiet-fact">{t('checkout.factSignature')}</p>
 					{/if}
-				</div>
-				{#if source && crossingIssue}
-					<p class="small warn">{crossingIssue}</p>
+					{#if showDetails}
+						<div class="details-panel">
+							<dl class="split small">
+								<div>
+									<dt class="payee">
+										{t('checkout.payeeTo')}
+										{#if prod.merchant.verified && !merchantLogoFailed}
+											<img
+												src={prod.merchant.verified.logo}
+												alt=""
+												width="14"
+												height="14"
+												onerror={() => (merchantLogoFailed = true)}
+											/>
+										{/if}
+										<strong>@{prod.merchant.handle}</strong>
+										{#if explorerBase}
+											<a
+												class="address mono"
+												href="{explorerBase}/address/{prod.merchant.payTo}"
+												target="_blank"
+												rel="external noreferrer"
+												title={t('checkout.payeeAddressTitle', {
+													address: prod.merchant.payTo,
+													network: net.name
+												})}>{shortAddress(prod.merchant.payTo)} ↗</a
+											>
+										{:else}
+											<span class="address mono" title={prod.merchant.payTo}
+												>{shortAddress(prod.merchant.payTo)}</span
+											>
+										{/if}
+									</dt>
+									<dd>{money(split.net, dec)}</dd>
+								</div>
+								<div>
+									<dt>
+										{t('checkout.feeLabel', {
+											percent: number(0.01, { style: 'percent' }),
+											flat: money(feeFlat(dec), dec)
+										})}
+									</dt>
+									<dd>{money(split.fee, dec)}</dd>
+								</div>
+								{#if source}
+									<div>
+										<dt>{t('checkout.carriedLabel', { from: source.name, to: net.name })}</dt>
+										<dd>
+											{crossing
+												? money(carrying, dec)
+												: t('checkout.crossingFeeFrom', {
+														fee: money(source.relayFee, source.decimals)
+													})}
+										</dd>
+									</div>
+								{/if}
+								<div>
+									<dt>{t('checkout.networkFee')}</dt>
+									<dd>{source ? t('checkout.networkFeeNone') : t('checkout.networkFeeWallet')}</dd>
+								</div>
+								{#if source?.explorer}
+									<div>
+										<dt>{t('checkout.tokenContract', { symbol: source.symbol })}</dt>
+										<dd>
+											<a
+												class="address mono"
+												href="{source.explorer.replace(/\/$/, '')}/address/{source.token}"
+												target="_blank"
+												rel="external noreferrer"
+												title={t('checkout.tokenContractTitleOn', {
+													symbol: source.symbol,
+													address: source.token,
+													network: source.name
+												})}>{shortAddress(source.token)} ↗</a
+											>
+										</dd>
+									</div>
+								{:else if !source && net.explorer}
+									<div>
+										<dt>{t('checkout.tokenContract', { symbol: net.symbol })}</dt>
+										<dd>
+											<a
+												class="address mono"
+												href="{explorerBase}/address/{net.token}"
+												target="_blank"
+												rel="external noreferrer"
+												title={t('checkout.tokenContractTitle', {
+													symbol: net.symbol,
+													address: net.token
+												})}>{shortAddress(net.token)} ↗</a
+											>
+										</dd>
+									</div>
+								{/if}
+							</dl>
+							{#if source}
+								<p class="details-refund">{t('checkout.factRefund', { network: net.name })}</p>
+							{/if}
+						</div>
+					{/if}
 				{/if}
-				{#if source && !pending && accountBlocked}
-					<p class="notice warn small">
-						{t('checkout.smartAccountBlocked', {
-							here: net.name,
-							from: source.name,
-							symbol: net.symbol
-						})}
-					</p>
-				{:else if source && !pending && contractAccount && account !== undefined}
-					{@const [before, after] = around(
-						'checkout.sameAddressBody',
-						{ from: source.name, here: net.name },
-						'address'
-					)}
-					<div class="forfeit" role="group">
+
+				{#if decision && 'blocked' in decision}
+					<div class="alerts">
+						{#if decision.blocked === 'owned'}
+							<p class="notice">{t('checkout.noticeOwned', { name: item.name })}</p>
+						{:else if decision.blocked === 'inactive'}
+							<p class="notice">{t('checkout.noticeInactive', { name: item.name })}</p>
+						{:else}
+							<p class="notice">
+								{sentences(
+									t(forSomeoneElse ? 'checkout.noticeTierOther' : 'checkout.noticeTierOwn', {
+										tier: currentTier?.name ?? membership?.tier ?? '',
+										date: date(decision.until)
+									}),
+									t(decision.higher ? 'checkout.noticeTierHigher' : 'checkout.noticeTierSwitch', {
+										name: item.name,
+										date: date(decision.until)
+									})
+								)}
+							</p>
+						{/if}
+					</div>
+				{/if}
+
+				{#if action === 'upgrade' && membership}
+					<div class="forfeit" role="alert">
+						<svg class="warn-icon" viewBox="0 0 20 20" aria-hidden="true"
+							><path
+								d="M10 3.2 18 17H2L10 3.2Z"
+								fill="none"
+								stroke="currentColor"
+								stroke-width="1.6"
+								stroke-linejoin="round"
+							/><path
+								d="M10 8.2v4"
+								stroke="currentColor"
+								stroke-width="1.6"
+								stroke-linecap="round"
+							/><circle cx="10" cy="14.6" r="0.9" fill="currentColor" /></svg
+						>
 						<div class="forfeit-body">
-							<strong>{t('checkout.sameAddressTitle')}</strong>
+							<strong
+								>{t('checkout.upgradeEnds', {
+									tier: currentTier?.name ?? membership.tier
+								})}</strong
+							>
 							<p>
-								{before}<span class="mono">{shortAddress(link.accounts[0])}</span>{after}
+								{t('checkout.upgradeForfeit', {
+									name: item.name,
+									tier: currentTier?.name ?? membership.tier,
+									date: date(membership.end)
+								})}
 							</p>
 							<label class="ack"
-								><input type="checkbox" bind:checked={sameAddress} />
-								{t('checkout.sameAddressAck', { network: net.name })}</label
+								><input type="checkbox" bind:checked={acknowledged} />
+								{t('checkout.upgradeAck')}</label
 							>
 						</div>
 					</div>
 				{/if}
-				{#if forSomeoneElse}
-					{@const [before, after] = around('checkout.forSomeoneElse', {}, 'address')}
-					<p class="notice warn small">
-						{before}<span class="mono">{shortAddress(beneficiary)}</span>{after}
-					</p>
+
+				{#if link}
+					{#if (source && crossingIssue) || (source && !pending && (accountBlocked || (contractAccount && account !== undefined))) || forSomeoneElse || (source && !pending && action && crossing && sourceBalance !== undefined && !enough) || (!source && !recoverable && action && balance !== undefined && !enough)}
+						<div class="alerts">
+							{#if source && crossingIssue}
+								<p class="small warn">{crossingIssue}</p>
+							{/if}
+							{#if source && !pending && accountBlocked}
+								<p class="notice warn small">
+									{t('checkout.smartAccountBlocked', {
+										here: net.name,
+										from: source.name,
+										symbol: net.symbol
+									})}
+								</p>
+							{:else if source && !pending && contractAccount && account !== undefined}
+								{@const [before, after] = around(
+									'checkout.sameAddressBody',
+									{ from: source.name, here: net.name },
+									'address'
+								)}
+								<div class="forfeit" role="group">
+									<div class="forfeit-body">
+										<strong>{t('checkout.sameAddressTitle')}</strong>
+										<p>
+											{before}<span class="mono">{shortAddress(link.accounts[0])}</span>{after}
+										</p>
+										<label class="ack"
+											><input type="checkbox" bind:checked={sameAddress} />
+											{t('checkout.sameAddressAck', { network: net.name })}</label
+										>
+									</div>
+								</div>
+							{/if}
+							{#if forSomeoneElse}
+								{@const [before, after] = around('checkout.forSomeoneElse', {}, 'address')}
+								<p class="notice warn small">
+									{before}<span class="mono">{shortAddress(beneficiary)}</span>{after}
+								</p>
+							{/if}
+							{#if source && !pending && action && crossing && sourceBalance !== undefined && !enough}
+								<p class="small warn">
+									{t('checkout.notEnough', { symbol: source.symbol, network: source.name })}
+									{#if net.testnet}
+										<!-- eslint-disable-next-line svelte/no-at-html-tags -- our own message; parameters are escaped (rich) -->
+										{@html rich('checkout.faucet', { url: FAUCET })}
+									{:else}
+										{t('checkout.addFundsOrPayHere', { network: net.name })}
+									{/if}
+								</p>
+							{:else if !source && !recoverable && action && balance !== undefined && !enough}
+								<p class="small warn">
+									{t('checkout.notEnough', { symbol: net.symbol, network: net.name })}
+									{#if net.testnet}
+										<!-- eslint-disable-next-line svelte/no-at-html-tags -- our own message; parameters are escaped (rich) -->
+										{@html rich('checkout.faucet', { url: FAUCET })}
+									{:else}
+										{t('checkout.addFunds')}
+									{/if}
+								</p>
+							{/if}
+						</div>
+					{/if}
 				{/if}
 
-				{#if source && !pending && action && crossing && sourceBalance !== undefined && !enough}
-					<p class="small warn">
-						{t('checkout.notEnough', { symbol: source.symbol, network: source.name })}
-						{#if net.testnet}
-							<!-- eslint-disable-next-line svelte/no-at-html-tags -- our own message; parameters are escaped (rich) -->
-							{@html rich('checkout.faucet', { url: FAUCET })}
-						{:else}
-							{t('checkout.addFundsOrPayHere', { network: net.name })}
-						{/if}
-					</p>
-				{:else if !source && !recoverable && action && balance !== undefined && !enough}
-					<p class="small warn">
-						{t('checkout.notEnough', { symbol: net.symbol, network: net.name })}
-						{#if net.testnet}
-							<!-- eslint-disable-next-line svelte/no-at-html-tags -- our own message; parameters are escaped (rich) -->
-							{@html rich('checkout.faucet', { url: FAUCET })}
-						{:else}
-							{t('checkout.addFunds')}
-						{/if}
-					</p>
-				{/if}
-
-				{#if step === 'idle'}
-					<button class="primary large block" onclick={submit} disabled={!canPay}>{payLabel}</button
-					>
-				{:else}
-					<ol class="progress" aria-label={t('checkout.progressLabel')}>
-						{#each STEPS as [s, label], i (s)}
-							<li class:done={i < stepIndex} class:now={i === stepIndex}>{label}</li>
-						{/each}
-					</ol>
-					<p class="small muted center">{stepHint[step]}</p>
-				{/if}
-			{/if}
+				<div class="action-area">
+					{#if !link}
+						<h3 class="wallet-title">{t('checkout.walletTitle')}</h3>
+						<ConnectWallet origin={site.origin} purpose="pay" onlinked={linked} />
+					{:else if step === 'idle'}
+						<button class="primary large block" onclick={submit} disabled={!canPay}
+							>{payLabel}</button
+						>
+					{:else}
+						<ol class="progress" aria-label={t('checkout.progressLabel')}>
+							{#each STEPS as [s, label], i (s)}
+								<li class:done={i < stepIndex} class:now={i === stepIndex}>{label}</li>
+							{/each}
+						</ol>
+						<p class="small muted center">{stepHint[step]}</p>
+					{/if}
+				</div>
+			</section>
 		</div>
 
 		{#if step === 'idle' && site.mode !== 'direct'}
@@ -1253,22 +1342,23 @@
 	.brand {
 		display: flex;
 		justify-content: center;
-		padding: 8px 0 20px;
+		padding: 0 0 16px;
 	}
 	.item {
-		margin-top: 16px;
-		padding-top: 16px;
+		margin-top: 14px;
+		padding-top: 14px;
 		border-top: 1px solid var(--line);
 	}
 	.price {
 		font-size: 1.75rem;
 		font-weight: 600;
 		letter-spacing: -0.02em;
+		font-variant-numeric: tabular-nums;
 	}
 	.choices {
 		display: grid;
 		gap: 6px;
-		margin-top: 14px;
+		margin-top: 12px;
 	}
 	.choices.two {
 		grid-template-columns: 1fr 1fr;
@@ -1280,23 +1370,42 @@
 		align-items: flex-start;
 		gap: 2px;
 	}
-	.choices.four {
-		grid-template-columns: repeat(4, 1fr);
-	}
-	.choices.four button {
-		height: 34px;
-		font-size: 0.86rem;
-	}
-	.selected {
+	.choices.two button.selected {
 		border-color: var(--selected) !important;
 		background: var(--surface-2);
+	}
+	.choices.four {
+		grid-template-columns: repeat(4, 1fr);
+		gap: 3px;
+		padding: 3px;
+		background: var(--surface-2);
+		border: 1px solid var(--line);
+		border-radius: 10px;
+	}
+	.choices.four button {
+		height: 30px;
+		font-size: 0.85rem;
+		border: 0;
+		border-radius: 7px;
+		background: transparent;
+		color: var(--muted);
+	}
+	.choices.four button:hover {
+		color: var(--text);
+		background: transparent;
+	}
+	.choices.four button.selected {
+		background: var(--surface);
+		color: var(--text);
+		font-weight: 600;
+		box-shadow: 0 1px 2px rgb(0 0 0 / 0.06);
 	}
 	.order {
 		padding: 0;
 		overflow: hidden;
 	}
 	.step {
-		padding: 18px 20px;
+		padding: 16px 20px;
 	}
 	.step + .step {
 		border-top: 1px solid var(--line);
@@ -1310,53 +1419,112 @@
 		font-weight: 500;
 		color: var(--muted);
 	}
+	.wallet-bar {
+		display: flex;
+		align-items: center;
+		gap: 8px;
+		margin-top: 10px;
+		font-size: 12.5px;
+	}
 	.switch-wallet {
 		margin-left: auto;
-		height: 26px;
+		margin-right: -8px;
+		height: 24px;
 		padding: 0 8px;
-		font-size: 0.78rem;
+		font-size: 12px;
 		color: var(--muted);
 		font-weight: 400;
 	}
-	.contract,
 	.address {
 		color: var(--faint);
 		text-decoration: none;
 	}
-	.contract {
-		margin-left: auto;
-		font-size: 11px;
-	}
-	.contract:hover,
 	.address:hover {
 		color: var(--text);
 		text-decoration: underline;
 	}
+	.total-row {
+		display: flex;
+		align-items: baseline;
+		justify-content: space-between;
+		gap: 12px;
+	}
+	.total-left {
+		display: inline-flex;
+		align-items: center;
+		gap: 8px;
+	}
+	.total-value {
+		font-size: 1rem;
+		font-variant-numeric: tabular-nums;
+		text-align: right;
+	}
+	.details-toggle {
+		display: inline-flex;
+		align-items: center;
+		gap: 3px;
+		height: auto;
+		padding: 2px 6px;
+		margin: -2px 0;
+		border: 0;
+		border-radius: 6px;
+		background: transparent;
+		font-size: 12px;
+		font-weight: 400;
+		color: var(--muted);
+	}
+	.details-toggle:hover {
+		background: var(--surface-2);
+		color: var(--text);
+	}
+	.chev {
+		width: 11px;
+		height: 11px;
+		fill: none;
+		stroke: currentColor;
+		stroke-width: 1.6;
+		stroke-linecap: round;
+		stroke-linejoin: round;
+		transition: transform 0.15s;
+	}
+	.chev.open {
+		transform: rotate(180deg);
+	}
+	.quiet-fact {
+		margin: 4px 0 0;
+		font-size: 12px;
+		color: var(--muted);
+	}
+	.details-panel {
+		margin-top: 10px;
+		padding: 12px 14px;
+		border-radius: 10px;
+		background: var(--surface-2);
+	}
+	.details-panel .split {
+		margin: 0;
+	}
+	.details-refund {
+		margin: 10px 0 0;
+		padding-top: 8px;
+		border-top: 1px dashed var(--line);
+		font-size: 12px;
+		color: var(--muted);
+	}
+	.alerts {
+		display: grid;
+		gap: 8px;
+		margin-top: 12px;
+	}
+	.alerts > p {
+		margin: 0;
+	}
+	.action-area {
+		margin-top: 14px;
+	}
 	.hint {
 		margin: 10px 0 0;
 		color: var(--muted);
-	}
-	.facts {
-		margin: 12px 0 0;
-		padding: 0;
-		list-style: none;
-		color: var(--muted);
-		display: grid;
-		gap: 4px;
-	}
-	.facts li {
-		position: relative;
-		padding-left: 14px;
-	}
-	.facts li::before {
-		content: '';
-		position: absolute;
-		left: 2px;
-		top: 0.62em;
-		width: 4px;
-		height: 4px;
-		border-radius: 50%;
-		background: var(--line-strong);
 	}
 	.textlink {
 		display: inline;
@@ -1369,10 +1537,6 @@
 		background: none;
 		border: 0;
 		cursor: pointer;
-	}
-	.step > .split:first-child {
-		margin: 0;
-		padding: 0;
 	}
 	.payee {
 		display: flex;
@@ -1394,17 +1558,8 @@
 	.payee .address {
 		font-size: 11px;
 	}
-	.split .total {
-		padding-top: 8px;
-		border-top: 1px dashed var(--line);
-		font-weight: 600;
-	}
-	.split .total dt,
-	.split .total dd {
-		color: var(--text);
-	}
 	.split {
-		margin: 14px 0 0;
+		margin: 0;
 		display: grid;
 		gap: 6px;
 	}
@@ -1417,9 +1572,6 @@
 	.split dd {
 		margin: 0;
 	}
-	.second {
-		margin-top: 12px;
-	}
 	.forfeit {
 		display: flex;
 		gap: 12px;
@@ -1429,6 +1581,9 @@
 		border-radius: 12px;
 		background: color-mix(in srgb, var(--warn) 6%, var(--surface));
 		font-size: 0.9rem;
+	}
+	.alerts > .forfeit {
+		margin-top: 0;
 	}
 	.warn-icon {
 		flex: none;
