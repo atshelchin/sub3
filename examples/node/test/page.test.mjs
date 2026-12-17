@@ -37,27 +37,22 @@ test('every code excerpt on the page is copied from the file it names', async ()
 	assert(figures.length >= 9);
 	for (const [, path, code] of figures)
 		assert(quotes(await read(path), decode(code)), `${path} has no such lines:\n${decode(code)}`);
-	// Each step has its excerpts, behind a disclosure: nothing is shown until it is asked for.
-	for (const step of html.split('<section class="step ').slice(1))
-		assert.match(
-			step,
-			/<details class="code">\s*<summary[^>]*>Show the code<\/summary>\s*<figure /
-		);
+	// Code excerpts live behind a disclosure inside the Developer X-Ray drawer.
+	assert.match(
+		html,
+		/<details class="code">\s*<summary[^>]*>Show the code<\/summary>\s*<figure /
+	);
 });
 
-test('the script finds every element it names, and the page has the five steps', () => {
+test('the script finds every element it names, and the page has the playground and developer sections', () => {
 	const ids = new Set([...html.matchAll(/\sid="([^"]+)"/g)].map(([, id]) => id));
 	const named = [...script.matchAll(/\$\('([^']+)'\)/g)].map(([, id]) => id);
-	assert(named.length > 40);
+	assert(named.length > 35);
 	for (const id of named) assert(ids.has(id), `app.js uses #${id}, which index.html does not have`);
 	for (const [, id] of script.matchAll(/\['([a-z-]+)', '\/[^']*'\]/g))
 		assert(ids.has(id), `app.js links #${id}, which index.html does not have`);
-	assert.deepEqual(
-		[...html.matchAll(/<section class="step [^"]*" id="step-(\d)" data-step="(\d)"/g)].map(
-			([, id, step]) => [id, step]
-		),
-		[1, 2, 3, 4, 5].map((n) => [String(n), String(n)])
-	);
+	for (const section of ['account-card', 'shop-card', 'playground-card', 'dev-panel', 'next'])
+		assert(ids.has(section), `index.html lacks #${section}`);
 });
 
 test('the page keeps to its Content-Security-Policy: no inline script, no handler attributes', () => {

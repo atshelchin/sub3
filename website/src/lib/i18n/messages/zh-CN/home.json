@@ -1,6 +1,6 @@
 {
 	"metaTitle": "sub3 · Web 应用的钱包登录与 USDC 收款",
-	"metaDescription": "几分钟为 Web 应用接入钱包登录，用 USDC 销售会员订阅、永久商品和积分包。款项直达您的钱包，sub3 从不托管资金。",
+	"metaDescription": "几分钟为 Web 应用接入钱包登录，用 USDC 销售会员订阅、永久商品和积分包。款项直达你的钱包，sub3 从不托管资金。",
 	"offerDescription": "注册商户 ID 需以 USDC 一次性支付 US$20，此后每笔付款收取 1% + US$0.05。付款直接进入商户的钱包。",
 	"heroTitle": "Web 应用的钱包登录与 USDC 收款",
 	"heroLead": "会员订阅、永久商品与积分包，支持用 Base、Arbitrum、OP、Polygon、Ethereum 或 Arc 上的 USDC 付款。",
@@ -31,7 +31,7 @@
 	"factNoAccount": "无需账户与 API 密钥",
 	"factNoCustody": "资金零托管",
 	"factFee": "每笔 <strong>{percent} + {flat}</strong>",
-	"flowLabel": "应用打开 sub3 托管的登录页和收银台；用户在钱包中签名或付款；USDC 付款在 Arc 上分账，您的收入在同一笔交易中进入您的钱包；您的服务器调用 sub3 API（GET /v1/access），查询每个用户可以使用哪些内容。",
+	"flowLabel": "应用打开 sub3 托管的登录页和收银台；用户在钱包中签名或付款；USDC 付款在 Arc 上分账，你的收入在同一笔交易中进入你的钱包；你的服务器调用 sub3 API（GET /v1/access），查询每个用户可以使用哪些内容。",
 	"flowApp": "应用",
 	"flowAppSub": "登录 · 购买",
 	"flowHosted": "sub3 托管页面",

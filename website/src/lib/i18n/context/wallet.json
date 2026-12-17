@@ -51,5 +51,6 @@
 	"methodSendCalls": "Activity log on /connect: send several transactions as one batch. Short, ~28 characters.",
 	"methodSwitchChain": "Activity log on /connect: switch the wallet to another blockchain network. Short, ~28 characters.",
 	"methodAddChain": "Activity log on /connect: add a blockchain network to the wallet. Short, ~28 characters.",
-	"consentAccount": "Like consentPay, when /account asks to use a phone wallet already paired. {origin}: sub3’s own address."
+	"consentAccount": "Like consentPay, when /account asks to use a phone wallet already paired. {origin}: sub3’s own address.",
+	"orCopyLink": "Divider label between mobile wallet app deep-link buttons and the fallback Copy link button. Keep short (~16 chars)."
 }

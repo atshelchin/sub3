@@ -12,7 +12,7 @@
 	"phoneWalletDetail": "用手机钱包扫码连接。",
 	"consentPay": "此浏览器已连接一个手机钱包。允许 {origin} 用它付款吗？",
 	"consentSignIn": "此浏览器已连接一个手机钱包。允许 {origin} 用它登录吗？",
-	"consentManage": "此浏览器已连接一个手机钱包。允许 {origin} 用它管理您的商户吗？",
+	"consentManage": "此浏览器已连接一个手机钱包。允许 {origin} 用它管理你的商户吗？",
 	"consentAllow": "允许",
 	"consentBack": "返回",
 	"scanTitle": "用手机相机扫码",
@@ -51,5 +51,6 @@
 	"methodSendCalls": "批量发送调用",
 	"methodSwitchChain": "切换网络",
 	"methodAddChain": "添加网络",
-	"consentAccount": "此浏览器已连接一个手机钱包。允许 {origin} 用它显示您的购买记录吗？"
+	"consentAccount": "此浏览器已连接一个手机钱包。允许 {origin} 用它显示你的购买记录吗？",
+	"orCopyLink": "或复制链接打开"
 }

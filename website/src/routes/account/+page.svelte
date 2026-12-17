@@ -7,10 +7,11 @@
 	import type { ResolvedPathname } from '$app/types';
 	import type { Address } from 'viem';
 	import ConnectWallet from '#lib/components/ConnectWallet.svelte';
+	import LanguageMenu from '#lib/components/LanguageMenu.svelte';
 	import Logo from '#lib/components/Logo.svelte';
 	import MerchantBadge from '#lib/components/MerchantBadge.svelte';
 	import PhoneStatus from '#lib/components/PhoneStatus.svelte';
-	import type { WalletLink } from '#lib/dapp/link.ts';
+	import { forgetBrowserWallet, reconnectBrowserWallet, type WalletLink } from '#lib/dapp/link.ts';
 	import { holding, ordered, type Holding } from '#lib/account.ts';
 	import type { Decision } from '#lib/checkout.ts';
 	import {
@@ -39,6 +40,7 @@
 	let net: Network | undefined = $state();
 	let named: Product | undefined = $state();
 	let link: WalletLink | undefined = $state();
+	let reconnecting = $state(true);
 	let holdings: Holding[] | undefined = $state();
 	let error = $state('');
 	let origin = $state('');
@@ -47,12 +49,24 @@
 
 	onMount(async () => {
 		origin = location.origin;
+		const restore = reconnectBrowserWallet()
+			.then((restored) => {
+				if (restored && !link) linked(restored);
+			})
+			.finally(() => {
+				reconnecting = false;
+			});
 		try {
 			net = await network();
 			if (productParam) named = await fetchProduct(productParam);
 		} catch (e) {
 			error = friendly(e);
 		}
+		await restore;
+	});
+
+	$effect(() => {
+		if (link?.kind === 'browser' && link.accounts.length === 0) disconnectWallet();
 	});
 
 	/** The newest payments for `user` (orders come oldest first), and how many there are. */
@@ -154,8 +168,14 @@
 		h.product.items.find((i) => i.key === key)?.name || key;
 
 	function linked(l: WalletLink) {
+		if (l.kind !== 'browser') forgetBrowserWallet();
 		link = l;
 		l.close?.();
+	}
+
+	function disconnectWallet() {
+		forgetBrowserWallet();
+		link = undefined;
 	}
 </script>
 
@@ -228,25 +248,27 @@
 		{#if mine && h.orders.length}
 			<details class="payments">
 				<summary class="small">{t('account.payments', { count: h.paymentCount })}</summary>
-				<table class="small">
-					<tbody>
-						{#each h.orders as o (o.payer + o.orderId)}
-							<tr>
-								<td class="muted when">{date(o.paidAt)}</td>
-								<td>
-									{o.kind === 'lifetime'
-										? nameOf(h, o.item)
-										: t(o.kind === 'tier' ? 'account.paymentMonths' : 'account.paymentPacks', {
-												name: nameOf(h, o.item),
-												count: o.units
-											})}
-								</td>
-								<td class="muted">{t(ACTION[o.action])}</td>
-								<td class="amount">{money(BigInt(o.amountUnits), net?.decimals ?? 6)}</td>
-							</tr>
-						{/each}
-					</tbody>
-				</table>
+				<div class="table-wrap">
+					<table class="small">
+						<tbody>
+							{#each h.orders as o (o.payer + o.orderId)}
+								<tr>
+									<td class="muted when">{date(o.paidAt)}</td>
+									<td>
+										{o.kind === 'lifetime'
+											? nameOf(h, o.item)
+											: t(o.kind === 'tier' ? 'account.paymentMonths' : 'account.paymentPacks', {
+													name: nameOf(h, o.item),
+													count: o.units
+												})}
+									</td>
+									<td class="muted">{t(ACTION[o.action])}</td>
+									<td class="amount">{money(BigInt(o.amountUnits), net?.decimals ?? 6)}</td>
+								</tr>
+							{/each}
+						</tbody>
+					</table>
+				</div>
 				{#if h.paymentCount > h.orders.length}
 					<p class="small faint">
 						{t('account.paymentsShown', { count: number(h.orders.length) })}
@@ -260,9 +282,15 @@
 <main class="narrow">
 	<div class="brand"><Logo size={22} /></div>
 
+	{#if preview}
+		{@render card(preview, false)}
+	{/if}
+
 	<div class="card raised stack">
 		<h1>{t('account.title')}</h1>
-		{#if !link}
+		{#if !link && reconnecting}
+			<div class="skeleton" style="height:64px"></div>
+		{:else if !link}
 			<p class="muted small">{t('account.intro')}</p>
 			{#if origin}<ConnectWallet {origin} purpose="show your purchases" onlinked={linked} />{/if}
 		{:else}
@@ -280,17 +308,13 @@
 						<span class="mono">{shortAddress(user)}</span>
 					{/if}
 				</span>
-				<button class="ghost small" onclick={() => (link = undefined)}
-					>{t('account.otherWallet')}</button
-				>
+				<button class="ghost small" onclick={disconnectWallet}>{t('account.otherWallet')}</button>
 			</div>
 		{/if}
 		{#if error}<p class="error">{error}</p>{/if}
 	</div>
 
-	{#if preview}
-		{@render card(preview, false)}
-	{:else if user && !holdings && !error}
+	{#if !preview && user && !holdings && !error}
 		<div class="card stack">
 			<p class="muted small">{t('account.loading')}</p>
 			<div class="skeleton" style="height:60px"></div>
@@ -306,6 +330,7 @@
 
 	{#if origin}<PhoneStatus {link} {origin} onrelink={linked} />{/if}
 	<p class="foot small faint">{t('account.foot')}</p>
+	<div class="lang-foot"><LanguageMenu align="center" /></div>
 </main>
 
 <style>
@@ -318,7 +343,7 @@
 		font-size: 22px;
 		margin: 0;
 	}
-	.product {
+	main > :global(.card ~ .card) {
 		margin-top: 16px;
 	}
 	.head h2 {
@@ -386,5 +411,12 @@
 	.foot {
 		text-align: center;
 		margin-top: 20px;
+	}
+	.lang-foot {
+		display: flex;
+		justify-content: center;
+		margin-top: 6px;
+		font-size: 12px;
+		opacity: 0.85;
 	}
 </style>

@@ -8,7 +8,12 @@ import { asset } from '$app/paths';
 import { RELAY } from '../config';
 import { t } from '../i18n/index';
 import { appHref } from '../i18n/links';
-import { providerErrorCode, type Eip1193Provider, type ProviderDetail } from '../eip6963';
+import {
+	discoverProviders,
+	providerErrorCode,
+	type Eip1193Provider,
+	type ProviderDetail
+} from '../eip6963';
 import { CallError, WalletPairClient } from '../walletpair/client';
 import { chainOf } from '../walletpair/networks/evm';
 import { namespaceRules } from '../walletpair/networks';
@@ -17,6 +22,13 @@ import { browserState } from './browser-state.svelte';
 
 const ROOM_KEY = 'sub3.dapp.room.v1';
 const SITES_KEY = 'sub3.dapp.sites.v1';
+const WALLET_KEY = 'sub3.dapp.wallet.v1';
+
+interface SavedBrowserWallet {
+	rdns: string;
+	name: string;
+	legacy?: boolean;
+}
 
 export interface WalletLink {
 	kind: 'phone' | 'browser' | 'local' | 'vela';
@@ -75,9 +87,8 @@ export function allowSite(origin: string): void {
 
 // --- a wallet in this browser ---
 
-export async function browserLink(detail: ProviderDetail): Promise<WalletLink> {
-	const provider: Eip1193Provider = detail.provider;
-	const wrap = async (method: string, params?: unknown[]) => {
+function wrapProvider(provider: Eip1193Provider) {
+	return async (method: string, params?: unknown[]) => {
 		try {
 			// RPC params are JSON data, but network metadata from $state can contain nested proxies.
 			// Extensions forward requests with postMessage, which cannot clone those proxies.
@@ -93,8 +104,17 @@ export async function browserLink(detail: ProviderDetail): Promise<WalletLink> {
 			);
 		}
 	};
-	const accounts = ((await wrap('eth_requestAccounts')) as string[]).map((a) => a.toLowerCase());
-	const state = browserState(accounts, chainOf((await wrap('eth_chainId')) as string));
+}
+
+async function attachBrowserProvider(
+	provider: Eip1193Provider,
+	accounts: string[]
+): Promise<WalletLink> {
+	const wrap = wrapProvider(provider);
+	const state = browserState(
+		accounts.map((a) => a.toLowerCase()),
+		chainOf((await wrap('eth_chainId')) as string)
+	);
 	const link: WalletLink = {
 		kind: 'browser',
 		get accounts() {
@@ -117,6 +137,56 @@ export async function browserLink(detail: ProviderDetail): Promise<WalletLink> {
 		(list) => (state.accounts = (list as string[]).map((a) => a.toLowerCase()))
 	);
 	return link;
+}
+
+function rememberBrowserWallet(detail: ProviderDetail): void {
+	const saved: SavedBrowserWallet = {
+		rdns: detail.info.rdns,
+		name: detail.info.name,
+		legacy: detail.info.uuid === 'window.ethereum'
+	};
+	storage()?.setItem(WALLET_KEY, JSON.stringify(saved));
+}
+
+export function forgetBrowserWallet(): void {
+	storage()?.removeItem(WALLET_KEY);
+}
+
+export async function browserLink(detail: ProviderDetail): Promise<WalletLink> {
+	const accounts = (await wrapProvider(detail.provider)('eth_requestAccounts')) as string[];
+	rememberBrowserWallet(detail);
+	return attachBrowserProvider(detail.provider, accounts);
+}
+
+/**
+ * Quietly restores the previously linked browser extension wallet after a page reload using `eth_accounts`.
+ * Never triggers `eth_requestAccounts` so an unapproved or disconnected wallet is never prompted.
+ */
+export async function reconnectBrowserWallet(): Promise<WalletLink | undefined> {
+	let saved: SavedBrowserWallet | undefined;
+	try {
+		const raw = storage()?.getItem(WALLET_KEY);
+		if (!raw) return undefined;
+		saved = JSON.parse(raw) as SavedBrowserWallet;
+	} catch {
+		return undefined;
+	}
+	if (!saved) return undefined;
+	try {
+		const providers = await discoverProviders(150);
+		const match =
+			(saved.rdns && providers.find((p) => p.info.rdns === saved.rdns)) ||
+			(saved.legacy && providers.find((p) => p.info.uuid === 'window.ethereum')) ||
+			(saved.name && providers.find((p) => p.info.name === saved.name));
+		if (!match) return undefined;
+		const accounts = (
+			(await match.provider.request({ method: 'eth_accounts' })) as string[]
+		).filter(Boolean);
+		if (!accounts.length) return undefined;
+		return await attachBrowserProvider(match.provider, accounts);
+	} catch {
+		return undefined;
+	}
 }
 
 // --- a phone over WalletPair ---

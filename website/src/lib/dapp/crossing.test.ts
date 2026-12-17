@@ -6,10 +6,14 @@ import { getAddress, type Hex } from 'viem';
 import { ApiError } from '../api';
 import {
 	authorizationFor,
+	forgetPayment,
+	fundUrl,
 	isKeySignature,
 	paymentHeader,
 	purchaseUrl,
 	quoteCrossing,
+	rememberedPayment,
+	rememberPayment,
 	sameAccount,
 	sendPayment,
 	typedData,
@@ -224,5 +228,39 @@ describe('the endpoint', () => {
 		await expect(
 			sendPayment({ url: 'https://sub3.test/pay', header: 'c2lnbmVk' })
 		).rejects.toMatchObject({ status: 402, code: 'refunded' });
+	});
+
+	test('fundUrl points to the cross-chain funding endpoint for a wallet and network', () => {
+		const url = new URL(fundUrl('0x1111111111111111111111111111111111111111', 8453));
+		expect(url.pathname.endsWith('/v1/x402/fund')).toBe(true);
+		expect(Object.fromEntries(url.searchParams)).toEqual({
+			user: '0x1111111111111111111111111111111111111111',
+			network: '8453'
+		});
+	});
+
+	test('pending payments persist in storage with a 30-minute TTL and can be forgotten', () => {
+		const map = new Map<string, string>();
+		vi.stubGlobal('localStorage', {
+			getItem: (k: string) => map.get(k) ?? null,
+			setItem: (k: string, v: string) => map.set(k, v),
+			removeItem: (k: string) => map.delete(k)
+		});
+		vi.useFakeTimers();
+		vi.setSystemTime(1_800_000_000_000);
+		rememberPayment('order-1', { url: 'https://sub3.test/pay', header: 'abc' });
+		expect(rememberedPayment('order-1')).toMatchObject({
+			url: 'https://sub3.test/pay',
+			header: 'abc'
+		});
+
+		vi.setSystemTime(1_800_000_000_000 + 31 * 60_000);
+		expect(rememberedPayment('order-1')).toBeUndefined();
+		expect(map.has('sub3.payment.v1.order-1')).toBe(false);
+
+		rememberPayment('order-2', { url: 'https://sub3.test/fund', header: 'def' });
+		forgetPayment('order-2');
+		expect(rememberedPayment('order-2')).toBeUndefined();
+		vi.useRealTimers();
 	});
 });

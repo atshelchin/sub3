@@ -54,8 +54,8 @@
 	"walletTooManyWaiting": "Error when the wallet already has many requests waiting for the person's answer.",
 	"walletRejectedParams": "Error when the wallet refused a request as malformed. {method}: the wallet request's technical name, e.g. wallet_addEthereumChain (keep as is). {reason}: the wallet's own explanation, in whatever language the wallet uses (may be English); keep it at the end.",
 	"walletRejectedParamsUnnamed": "As walletRejectedParams, when the request's name is not known. {reason}: the wallet's own explanation, untranslated; keep it at the end.",
-	"walletOutcomeUnknown": "Checkout error when the wallet window or phone page closed while a payment was being sent, and the payment was not found on chain. The person should check before paying again. No final period in English; follow your language's usage.",
-	"walletFailed": "Error when a wallet in this browser failed without saying why. No final period in English; follow your language's usage.",
+	"walletOutcomeUnknown": "Checkout error when the wallet window or phone page closed while a payment was being sent, and the payment was not found on chain. The person should check before paying again.",
+	"walletFailed": "Error when a wallet in this browser failed without saying why.",
 	"networkFeeFunds": "Error when the wallet has too little of the network's own currency to pay the transaction fee (gas).",
 	"unreachable": "Error when the page could not reach sub3's servers (offline or blocked connection).",
 	"addNetworkByHand": "Error when the wallet could not add sub3's blockchain network itself. {network}: the network's name (Arc Testnet; keep). {chainId}: its chain ID, a plain number without grouping (5042002). 'chain ID' is the term wallets show for that field: use the one wallets use in your language.",
@@ -72,5 +72,5 @@
 	"velaWindowClosed": "Error when the Vela window was closed before a request; trying again opens it again. 'Vela' is the wallet's name.",
 	"velaClosedBeforeConfirming": "Error when the person closed the Vela window before confirming a request. 'Vela' is the wallet's name.",
 	"openFromSite": "Error on sub3's sign-in page when it was opened directly, not by the website the person signs in to (which opens it as a popup or sends them with a return link).",
-	"unitsInvalid": "Checkout error when the checkout link's `units` parameter (months or packs) is not a whole number in range. 'units' at the start is the link parameter's name, written in lowercase as in the link: keep it as is. {max}: the largest allowed number (120)."
+	"unitsInvalid": "Checkout error when the quantity parameter (months or packs) in the checkout link is not a whole number in range. {max}: the largest allowed number (120)."
 }

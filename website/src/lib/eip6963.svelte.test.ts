@@ -1,7 +1,7 @@
 import { afterEach, expect, test, vi } from 'vitest';
 import { render } from 'vitest-browser-svelte';
 import ConnectWallet from './components/ConnectWallet.svelte';
-import { browserLink } from './dapp/link';
+import { browserLink, forgetBrowserWallet, reconnectBrowserWallet } from './dapp/link';
 import { ensureChain } from './dapp/pay';
 import type { Network } from './api';
 import { chainParams, reactiveLink } from './wallet-state.fixture.svelte';
@@ -114,4 +114,81 @@ test('checkout still rejects a wallet that reports success without switching net
 	await expect(ensureChain(link, arc)).rejects.toThrow(
 		'Switch your wallet to Arc Testnet and try again.'
 	);
+});
+
+test('reconnectBrowserWallet silently restores an authorized EIP-6963 wallet using eth_accounts only', async () => {
+	forgetBrowserWallet();
+	const methods: string[] = [];
+	const provider = {
+		async request({ method }: { method: string }) {
+			methods.push(method);
+			if (method === 'eth_requestAccounts' || method === 'eth_accounts') return [account];
+			if (method === 'eth_chainId') return '0x1';
+			return null;
+		}
+	};
+	await browserLink({
+		info: { uuid: 'uuid-1', name: 'Test Wallet', icon: '', rdns: 'dev.sub3.reconnect' },
+		provider
+	});
+	methods.length = 0;
+
+	const onRequest = () => {
+		window.dispatchEvent(
+			new CustomEvent('eip6963:announceProvider', {
+				detail: {
+					info: { uuid: 'uuid-2', name: 'Test Wallet', icon: '', rdns: 'dev.sub3.reconnect' },
+					provider
+				}
+			})
+		);
+	};
+	window.addEventListener('eip6963:requestProvider', onRequest);
+	try {
+		const restored = await reconnectBrowserWallet();
+		expect(restored?.accounts).toEqual([account]);
+		expect(restored?.chain).toBe('eip155:1');
+		expect(methods).toEqual(['eth_accounts', 'eth_chainId']);
+		expect(methods).not.toContain('eth_requestAccounts');
+
+		forgetBrowserWallet();
+		await expect(reconnectBrowserWallet()).resolves.toBeUndefined();
+	} finally {
+		window.removeEventListener('eip6963:requestProvider', onRequest);
+		forgetBrowserWallet();
+	}
+});
+
+test('reconnectBrowserWallet returns undefined when eth_accounts is empty', async () => {
+	let authorized = true;
+	const provider = {
+		async request({ method }: { method: string }) {
+			if (method === 'eth_requestAccounts') return [account];
+			if (method === 'eth_accounts') return authorized ? [account] : [];
+			if (method === 'eth_chainId') return '0x1';
+			return null;
+		}
+	};
+	await browserLink({
+		info: { uuid: 'uuid-3', name: 'Locked Wallet', icon: '', rdns: 'dev.sub3.locked' },
+		provider
+	});
+	authorized = false;
+	const onRequest = () => {
+		window.dispatchEvent(
+			new CustomEvent('eip6963:announceProvider', {
+				detail: {
+					info: { uuid: 'uuid-4', name: 'Locked Wallet', icon: '', rdns: 'dev.sub3.locked' },
+					provider
+				}
+			})
+		);
+	};
+	window.addEventListener('eip6963:requestProvider', onRequest);
+	try {
+		await expect(reconnectBrowserWallet()).resolves.toBeUndefined();
+	} finally {
+		window.removeEventListener('eip6963:requestProvider', onRequest);
+		forgetBrowserWallet();
+	}
 });

@@ -144,5 +144,21 @@
 	"assetOnNote": "on {network} · {note}",
 	"details": "Details",
 	"changeNetwork": "Change",
-	"tokenContract": "{symbol} contract"
+	"tokenContract": "{symbol} contract",
+	"switchToFunded": "Pay on {network} instead ({balance} {symbol})",
+	"copyAddress": "Copy {address}",
+	"copiedAddress": "Address copied",
+	"refreshBalance": "Refresh balance",
+	"refreshingBalance": "Refreshing…",
+	"crossingReassure": {
+		"other": "Usually takes 15–30s · your signature is submitted, no need to resend ({count}s)"
+	},
+	"crossingStillWorking": {
+		"other": "Still confirming cross-chain settlement · please wait ({count}s)"
+	},
+	"payLoading": "Loading status…",
+	"payQuoting": "Getting quote…",
+	"payCheckingBalance": "Checking balance…",
+	"viewPurchases": "View my purchases",
+	"visitMerchant": "Go to {host}"
 }

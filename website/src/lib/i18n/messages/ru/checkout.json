@@ -164,5 +164,21 @@
 	"assetOnNote": "в сети {network} · {note}",
 	"details": "Детали",
 	"changeNetwork": "Сменить",
-	"tokenContract": "Контракт {symbol}"
+	"tokenContract": "Контракт {symbol}",
+	"switchToFunded": "Оплатить через {network} ({balance} {symbol})",
+	"copyAddress": "Копировать {address}",
+	"copiedAddress": "Адрес скопирован",
+	"refreshBalance": "Обновить баланс",
+	"refreshingBalance": "Обновление…",
+	"crossingReassure": {
+		"other": "Обычно 15–30 с · подпись уже отправлена ({count} с)"
+	},
+	"crossingStillWorking": {
+		"other": "Всё ещё подтверждаем кросс-чейн расчёт · не закрывайте страницу ({count} с)"
+	},
+	"payLoading": "Загрузка статуса…",
+	"payQuoting": "Запрос расчёта…",
+	"payCheckingBalance": "Проверка баланса…",
+	"viewPurchases": "Мои покупки",
+	"visitMerchant": "Перейти на {host}"
 }

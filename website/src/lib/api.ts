@@ -278,10 +278,18 @@ export interface SiteDeclaration {
 	verified: boolean;
 	domain: string | null;
 	logo: string | null;
+	reason?: string | null;
 }
 
-export const siteDeclaration = (origin: string, merchant: string) =>
-	call<SiteDeclaration>(`/v1/sites?${q({ origin, merchant })}`);
+export const siteDeclaration = (
+	origin: string,
+	merchant: string,
+	options?: { refresh?: boolean }
+) =>
+	call<SiteDeclaration>(
+		`/v1/sites?${q({ origin, merchant, refresh: options?.refresh ? '1' : undefined })}`,
+		options?.refresh ? { cache: 'no-store' } : undefined
+	);
 
 export const merchantProducts = (handle: string) =>
 	call<{ products: { key: string; productId: Hex; name: string }[] }>(

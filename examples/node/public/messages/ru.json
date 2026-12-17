@@ -5,17 +5,11 @@
 	"page.signOut": "Выйти",
 	"page.loading": "Загрузка…",
 	"page.language": "Язык",
-
 	"suggest.text": "Эта страница есть и на русском.",
 	"suggest.action": "Читать на русском",
 	"suggest.dismiss": "Нет, спасибо",
-
 	"intro.title": "Небольшое приложение, которое принимает платежи через sub3",
 	"intro.lead": "Пройдите путь покупателя и посмотрите, какой код стоит за каждым шагом.",
-	"intro.skipSteps": "Пропустить шаги",
-	"intro.everything": "Сейчас показано всё сразу.",
-	"intro.guidedTour": "Пройти по шагам",
-
 	"setup.needsSandbox": "Песочница: тестовые USDC бесплатно выдаёт <a>кран</a>. Всё займёт около двух минут.",
 	"setup.fundsSandbox": "Тестовые USDC в сети Arc Testnet бесплатно выдаёт <a>кран</a>.",
 	"setup.needsMainnet": "Основная сеть: платежи в настоящих USDC.",
@@ -23,30 +17,19 @@
 	"setup.fundsMainnet": "Здесь — настоящие USDC.",
 	"setup.fundsSwitch": "<a>Перейти в песочницу</a>.",
 	"setup.needsLocal": "Локальный стек sub3.",
-
 	"network.production": "Основная",
 	"network.sandbox": "Песочница",
 	"network.local": "Локальная",
-
-	"step.userSees": "Что видит пользователь",
-	"step.codeDoes": "Что делает ваш код",
 	"step.showCode": "Показать код",
 	"step.opens": "Открывает",
 	"step.serverAsks": "Ваш сервер запрашивает",
 	"step.inBrowser": "В браузере, <code>public/app.js</code>",
-	"step.sr": "Шаг {step} из 5:",
-	"step.srDone": "Шаг {step} из 5, выполнен:",
-
-	"step1.title": "Войти через кошелёк",
 	"step1.button": "Войти через кошелёк",
 	"step1.signedInAs": "Вход выполнен: {address}",
 	"step1.yourWallet": "ваш кошелёк",
 	"step1.dev": "Пользователь подписывает сообщение в кошельке, sub3 выдаёт JWT, а ваш сервер его проверяет. Пароли не нужны.",
 	"step1.popup": "Открывать sub3 во всплывающем окне",
 	"step1.serverCaption": "На сервере, <code>sub3.mjs</code>: в поле sub токена указан адрес пользователя",
-
-	"step2.title": "Посмотреть, что приложение знает о вас",
-	"step2.account": "Ваш аккаунт",
 	"step2.refresh": "Обновить",
 	"step2.tryAgain": "Попробовать снова",
 	"step2.dev": "Один запрос на пользователя. Лимит и кредиты считает само приложение, а не sub3.",
@@ -54,8 +37,6 @@
 	"step2.rawLabel": "Ответ sub3 на GET /v1/access",
 	"step2.accessCaption": "На сервере, <code>sub3.mjs</code>: единственный запрос, ответ кешируется на 30 секунд",
 	"step2.rulesCaption": "<code>config.mjs</code>: правила самого приложения определяют по ответу, что доступно пользователю",
-	"step2.next": "Далее: покупка",
-
 	"account.plan": "Тариф",
 	"account.allowance": "Лимит",
 	"account.credits": "Кредиты",
@@ -82,22 +63,14 @@
 		"many": "{credits} ({count} платежей ждут подтверждения)",
 		"other": "{credits} ({count} платежа ждут подтверждения)"
 	},
-	"account.signInFirst": "Сначала войдите.",
 	"account.loadFailed": "Не удалось загрузить данные аккаунта, но вы по-прежнему в системе.",
-
-	"step3.title": "Купить что-нибудь на странице оплаты sub3",
 	"step3.shopTitle": "Что можно купить",
 	"step3.upgradeNote": "Повышение тарифа действует сразу и оплачивается полностью, а оставшееся время прежнего тарифа теряется.",
 	"step3.dev": "Позиции и цены берутся из sub3. Каждая кнопка — ссылка на свою страницу оплаты, и деньги идут напрямую продавцу.",
 	"step3.firstButtonOpens": "Первая кнопка открывает",
 	"step3.helperCaption": "<code>public/sub3.js</code> — вспомогательный файл, который нужно скопировать в свой фронтенд",
-	"step3.skip": "Пропустить шаг",
-
 	"shop.nothingForSale": "В этом продукте пока ничего не продаётся.",
 	"shop.signInToBuy": "Войдите, чтобы купить.",
-	"shop.subscribe": "Оформить подписку",
-	"shop.renew": "Продлить",
-	"shop.upgrade": "Повысить тариф",
 	"shop.after": "После {date}",
 	"shop.subscribe1": "Подписка на 1 месяц",
 	"shop.subscribe12": "Подписка на 12 месяцев",
@@ -139,23 +112,15 @@
 		"many": "{count} кредитов, {cost} за запуск.",
 		"other": "{count} кредита, {cost} за запуск."
 	},
-
-	"step4.title": "Вернуться и посмотреть, что изменилось",
 	"step4.checkAgain": "Проверить снова",
 	"step4.dev": "Результат в URL — лишь подсказка. Ваш сервер сам находит заказ и заново запрашивает доступ. Вебхуки не нужны.",
 	"step4.caption": "На сервере, <code>sub3.mjs</code>: заказ ждёт, пока сеть не подтвердит платёж",
 	"step4.aside": "Если результат так и не пришёл, платёж найдётся позже: <code>syncPacks</code> получает список заказов пользователя (<code>GET /v1/orders</code>) и зачисляет кредиты по каждой квитанции ровно один раз.",
-
-	"change.nothingYet": "Пока ничего не куплено",
-	"change.whatShows": "Здесь появится то, что изменит платёж.",
 	"change.confirmed": "Платёж подтверждён",
 	"change.nothingChanged": "В аккаунте ничего не изменилось.",
 	"change.checking": "Проверяем платёж…",
 	"change.notYet": "Платёж ещё не подтверждён",
 	"change.notLost": "Он не потеряется.",
-	"step4.next": "Далее: воспользоваться покупкой",
-
-	"step5.title": "Воспользоваться покупкой",
 	"step5.feature": "Перевести текст в верхний регистр",
 	"step5.textLabel": "Текст",
 	"step5.run": "Запустить",
@@ -166,9 +131,6 @@
 	"step5.serverCaption": "На сервере, <code>app.mjs</code>",
 	"step5.ledgerCaption": "<code>ledger.mjs</code>, внутри <code>reserve</code>: одна транзакция в базе данных",
 	"step5.aside": "Повторный запрос с тем же <code>Idempotency-Key</code> второй раз не списывается, а при неудачном запуске списанное зачисляется обратно.",
-	"step5.finish": "Завершить",
-	"step5.skipToEnd": "Перейти к концу",
-
 	"use.runsLeft": {
 		"one": "ещё {count} запуск в текущем периоде",
 		"few": "ещё {count} запуска в текущем периоде",
@@ -191,38 +153,9 @@
 	"use.tookAllowance": "Списано из лимита текущего периода: {cost}.",
 	"use.tookCredits": "Списано кредитов: {cost}.",
 	"use.noPacks": "Пакеты кредитов в этом продукте не продаются.",
-
-	"summary.signedInAs": "Вход выполнен: {address}",
-	"summary.signedIn": "Вход выполнен",
-	"summary.planLeft": {
-		"one": "{plan}, остался {count} запуск в текущем периоде",
-		"few": "{plan}, осталось {count} запуска в текущем периоде",
-		"many": "{plan}, осталось {count} запусков в текущем периоде",
-		"other": "{plan}, осталось {count} запуска в текущем периоде"
-	},
-	"summary.noPlan": "Без тарифа",
-	"summary.credits": {
-		"one": "{count} кредит",
-		"few": "{count} кредита",
-		"many": "{count} кредитов",
-		"other": "{count} кредита"
-	},
-	"summary.nothingBought": "Ничего не куплено",
-	"summary.bought": "Куплено: {item}",
-	"summary.skipped": "Пропущено",
-	"summary.confirmed": "Подтверждено вашим сервером",
-	"summary.confirming": "Подтверждается",
-	"summary.ran": {
-		"one": "Запущено {count} раз",
-		"few": "Запущено {count} раза",
-		"many": "Запущено {count} раз",
-		"other": "Запущено {count} раза"
-	},
-
 	"notice.confirming": "Платёж получен, ждём подтверждения…",
 	"notice.stillConfirming": "Подтверждение ещё идёт. Обновите страницу через минуту — платёж не потеряется.",
 	"notice.paymentConfirmed": "Платёж подтверждён: {item}.",
-
 	"activity.title": "Что сейчас произошло",
 	"log.config": {
 		"one": "{product}: из sub3 загружена {count} позиция (GET /v1/products).",
@@ -247,26 +180,19 @@
 	"log.refused": "Отказ",
 	"log.refusedDetail": "POST /api/run ответил {status}: {message}",
 	"log.error": "Ошибка",
-
 	"next.title": "Добавить sub3 в своё приложение",
 	"next.lead": "Две страницы, размещённые на sub3, и один запрос к API. Без SDK и без API-ключа.",
-	"next.create": "Создайте продукт",
 	"next.dashboard": "Открыть панель в песочнице",
 	"next.agent": "Отправьте ИИ-агенту одну фразу",
 	"next.prompt": "Добавь sub3 в это приложение для моего продукта <handle/key> по инструкции {url}.",
 	"next.copy": "Копировать",
 	"next.copied": "Скопировано",
 	"next.selected": "Выделено",
-	"next.yourself": "Или напишите интеграцию сами",
 	"next.guide": "Пошаговое руководство",
 	"next.source": "Исходный код этого демо",
-	"next.showAll": "Показать всё сразу",
-	"next.startAgain": "Начать заново",
-
 	"footer.about": "Демо sub3.",
 	"footer.source": "Исходный код",
 	"footer.guide": "Руководство по интеграции",
-
 	"errors.checkoutCancelled": "Оплата отменена. Деньги не списаны.",
 	"errors.signInCancelled": "Вход отменён.",
 	"errors.alreadyOwned": "Эта позиция у вас уже есть.",
@@ -289,5 +215,13 @@
 	"errors.busy": "sub3 сейчас не отвечает, попробуйте снова",
 	"errors.unexpected": "Неожиданный ответ от sub3",
 	"errors.unexpectedReceipt": "Неожиданная квитанция от sub3",
-	"errors.somethingWrong": "Что-то пошло не так"
+	"errors.somethingWrong": "Что-то пошло не так",
+	"dev.toggle": "Код и API",
+	"dev.toggleHide": "Скрыть код и API",
+	"dev.title": "Режим разработчика",
+	"dev.requests": "Запросы и ответы в реальном времени",
+	"account.signInPrompt": "Войдите через кошелёк, чтобы протестировать покупку тарифа или списание кредитов.",
+	"setup.copyAddress": "Копировать адрес",
+	"setup.copiedAddress": "Скопировано",
+	"setup.faucetAction": "Получить тестовые USDC"
 }

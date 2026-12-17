@@ -148,5 +148,21 @@
 	"assetOnNote": "{network} ağında · {note}",
 	"details": "Detaylar",
 	"changeNetwork": "Değiştir",
-	"tokenContract": "{symbol} sözleşmesi"
+	"tokenContract": "{symbol} sözleşmesi",
+	"switchToFunded": "{network} ile öde (bakiye {balance} {symbol})",
+	"copyAddress": "{address} kopyala",
+	"copiedAddress": "Adres kopyalandı",
+	"refreshBalance": "Bakiyeyi yenile",
+	"refreshingBalance": "Yenileniyor…",
+	"crossingReassure": {
+		"other": "Genelde 15–30 sn sürer · imzanız iletildi ({count} sn)"
+	},
+	"crossingStillWorking": {
+		"other": "Zincirler arası onay sürüyor · lütfen bekleyin ({count} sn)"
+	},
+	"payLoading": "Durum okunuyor…",
+	"payQuoting": "Teklif alınıyor…",
+	"payCheckingBalance": "Bakiye kontrol ediliyor…",
+	"viewPurchases": "Satın alımlarımı gör",
+	"visitMerchant": "{host} sitesine git"
 }

@@ -156,5 +156,21 @@
 	"assetOnNote": "en {network} · {note}",
 	"details": "Detalles",
 	"changeNetwork": "Cambiar",
-	"tokenContract": "Contrato de {symbol}"
+	"tokenContract": "Contrato de {symbol}",
+	"switchToFunded": "Pagar en {network} ({balance} {symbol})",
+	"copyAddress": "Copiar {address}",
+	"copiedAddress": "Dirección copiada",
+	"refreshBalance": "Actualizar saldo",
+	"refreshingBalance": "Actualizando…",
+	"crossingReassure": {
+		"other": "Suele tardar 15–30 s · tu firma ya se envió ({count}s)"
+	},
+	"crossingStillWorking": {
+		"other": "Seguimos confirmando entre redes · espera un momento ({count}s)"
+	},
+	"payLoading": "Cargando estado…",
+	"payQuoting": "Obteniendo cotización…",
+	"payCheckingBalance": "Consultando saldo…",
+	"viewPurchases": "Ver mis compras",
+	"visitMerchant": "Ir a {host}"
 }

@@ -213,13 +213,19 @@ fn validate_environment(network: &Network, environment: Option<&str>) -> Result<
     Ok(())
 }
 
-pub fn check_sign_in_chain(env: &Scope<'_>, id: u64) -> Result<(), ApiError> {
+fn load_checked_auth_network(env: &Scope<'_>, id: u64) -> Result<Network, ApiError> {
     let network = load(env)?;
-    // Public deployments use exactly their own Arc chain, including for smart-account verification.
+    // Public deployments allow their own Arc chain and configured source chains; local/test deployments may also use AUTH_CHAINS.
     let public =
         env.var("SUB3_ENVIRONMENT").ok().is_some_and(|v| matches!(v.to_string().as_str(), "production" | "sandbox"));
     let extra = if public { None } else { env.var("AUTH_CHAINS").ok().map(|v| v.to_string()) };
-    check_auth_chain(&network, extra.as_deref(), id)
+    check_auth_chain(&network, extra.as_deref(), id)?;
+    Ok(network)
+}
+
+pub fn check_sign_in_chain(env: &Scope<'_>, id: u64) -> Result<(), ApiError> {
+    load_checked_auth_network(env, id)?;
+    Ok(())
 }
 
 /// A trusted RPC for authentication, independent of the checkout deployment.
@@ -229,8 +235,21 @@ pub struct AuthRpc {
 }
 
 pub fn auth_rpc(env: &Scope<'_>, id: u64) -> Result<AuthRpc, ApiError> {
-    check_sign_in_chain(env, id)?;
-    let urls = rpc_urls(env, id);
+    let network = load_checked_auth_network(env, id)?;
+    let mut urls = rpc_urls(env, id);
+    if id == network.id {
+        for url in network.rpcs {
+            if !urls.contains(&url) {
+                urls.push(url);
+            }
+        }
+    } else if let Some(source) = network.sources.iter().find(|s| s.id == id) {
+        for url in source.rpcs.iter().filter(|u| u.starts_with("https://")) {
+            if !urls.contains(url) {
+                urls.push(url.clone());
+            }
+        }
+    }
     if urls.is_empty() {
         return Err(ApiError::unavailable(&format!("smart account verification needs RPC_{id}")));
     }
@@ -240,7 +259,7 @@ pub fn auth_rpc(env: &Scope<'_>, id: u64) -> Result<AuthRpc, ApiError> {
 fn check_auth_chain(network: &Network, extra: Option<&str>, id: u64) -> Result<(), ApiError> {
     let extra: Vec<u64> = serde_json::from_str(extra.unwrap_or("[]"))
         .map_err(|_| ApiError::internal("AUTH_CHAINS must be a JSON array of chain IDs"))?;
-    if network.id == id || extra.contains(&id) {
+    if network.id == id || network.sources.iter().any(|s| s.id == id) || extra.contains(&id) {
         Ok(())
     } else {
         Err(ApiError::bad_request(&format!("smart account sign-in is not supported on chain {id}")))
@@ -917,13 +936,22 @@ mod auth_tests {
 
     #[test]
     fn authentication_chains_do_not_require_checkout_deployments() {
-        let network = network(5042002, Address::ZERO);
-        assert!(check_auth_chain(&network, None, 5042002).is_ok());
-        assert!(check_auth_chain(&network, Some("[1]"), 1).is_ok());
-        // Never fall back to a different chain or accept arbitrary chain IDs.
-        assert_eq!(check_auth_chain(&network, None, 1).unwrap_err().status, 400);
-        assert_eq!(check_auth_chain(&network, Some("[1]"), 8453).unwrap_err().status, 400);
-        assert_eq!(check_auth_chain(&network, Some("invalid"), 1).unwrap_err().status, 500);
+        let mut net = network(5042002, Address::ZERO);
+        assert!(check_auth_chain(&net, None, 5042002).is_ok());
+        assert!(check_auth_chain(&net, Some("[1]"), 1).is_ok());
+        // Configured source chains are allowed without needing AUTH_CHAINS overrides.
+        net.sources.push(serde_json::from_value(json!({
+            "id": 84532, "name": "Base Sepolia", "domain": 6,
+            "token": "0x036CbD53842c5426634e7929541eC2318f3dCF7e",
+            "portal": "0x4D091B30c5dF1beCa0DF7c24Fc5440F7328e3BD5",
+            "rpcs": ["https://sepolia.base.org"], "relay_fee": 30000
+        })).unwrap());
+        assert!(check_auth_chain(&net, None, 84532).is_ok());
+        // Never fall back to a different environment's chain or accept arbitrary chain IDs.
+        assert_eq!(check_auth_chain(&net, None, 1).unwrap_err().status, 400);
+        assert_eq!(check_auth_chain(&net, None, 5042).unwrap_err().status, 400);
+        assert_eq!(check_auth_chain(&net, Some("[1]"), 8453).unwrap_err().status, 400);
+        assert_eq!(check_auth_chain(&net, Some("invalid"), 1).unwrap_err().status, 500);
     }
 
     #[test]

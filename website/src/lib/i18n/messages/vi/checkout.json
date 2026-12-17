@@ -140,5 +140,21 @@
 	"assetOnNote": "trên {network} · {note}",
 	"details": "Chi tiết",
 	"changeNetwork": "Đổi",
-	"tokenContract": "Hợp đồng {symbol}"
+	"tokenContract": "Hợp đồng {symbol}",
+	"switchToFunded": "Thanh toán bằng {network} ({balance} {symbol})",
+	"copyAddress": "Sao chép {address}",
+	"copiedAddress": "Đã sao chép địa chỉ",
+	"refreshBalance": "Làm mới số dư",
+	"refreshingBalance": "Đang làm mới…",
+	"crossingReassure": {
+		"other": "Thường mất 15–30 giây · chữ ký đã được gửi an toàn ({count}s)"
+	},
+	"crossingStillWorking": {
+		"other": "Vẫn đang xác nhận giao dịch liên chuỗi · vui lòng chờ ({count}s)"
+	},
+	"payLoading": "Đang kiểm tra trạng thái…",
+	"payQuoting": "Đang lấy báo giá…",
+	"payCheckingBalance": "Đang kiểm tra số dư…",
+	"viewPurchases": "Xem mục đã mua",
+	"visitMerchant": "Tới {host}"
 }

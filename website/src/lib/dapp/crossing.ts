@@ -37,7 +37,8 @@ export interface Accepted {
 	extra: {
 		name: string;
 		version: string;
-		order: Record<string, unknown>;
+		order?: Record<string, unknown>;
+		fund?: { recipient: Address; amount: string; salt: Hex };
 		transfer?: { relayFee: string; relayTo: Address; refundTo: Address; [field: string]: unknown };
 	};
 }
@@ -66,6 +67,12 @@ export function purchaseUrl(
 		network: String(options.chainId)
 	});
 	return `${API}/v1/x402/${product}/${encodeURIComponent(item)}?${query}`;
+}
+
+/** The endpoint carrying enough USDC (`merchantFee() + $1` gas buffer) from a source network to `user` on Arc. */
+export function fundUrl(user: string, chainId: number): string {
+	const query = new URLSearchParams({ user, network: String(chainId) });
+	return `${API}/v1/x402/fund?${query}`;
 }
 
 /** Why a purchase link did not answer with a receipt, as the API says it. */
@@ -244,30 +251,42 @@ export function sameAccount({ here, there }: AccountOn): SameAccount {
 	return here.toLowerCase() === there.toLowerCase() ? 'same-contract' : 'different';
 }
 
-// --- one signed payment per order, remembered until it has an answer ---
+// --- one signed payment per order/funding, remembered across reloads until answered ---
 
 const STORE = 'sub3.payment.v1.';
+const PENDING_TTL_MS = 30 * 60_000;
 
 function store(): Storage | null {
 	try {
-		return sessionStorage;
+		return localStorage;
 	} catch {
-		return null;
+		try {
+			return sessionStorage;
+		} catch {
+			return null;
+		}
 	}
 }
 
 export interface Remembered {
 	url: string;
 	header: string;
+	savedAt?: number;
 }
 
 export const rememberPayment = (key: string, payment: Remembered) =>
-	store()?.setItem(STORE + key, JSON.stringify(payment));
+	store()?.setItem(STORE + key, JSON.stringify({ ...payment, savedAt: Date.now() }));
 export const forgetPayment = (key: string) => store()?.removeItem(STORE + key);
 export function rememberedPayment(key: string): Remembered | undefined {
 	try {
-		const value = JSON.parse(store()?.getItem(STORE + key) ?? 'null');
-		return value?.url && value?.header ? value : undefined;
+		const storage = store();
+		const value = JSON.parse(storage?.getItem(STORE + key) ?? 'null') as Remembered | null;
+		if (!value?.url || !value?.header) return undefined;
+		if (value.savedAt !== undefined && Date.now() - value.savedAt > PENDING_TTL_MS) {
+			storage?.removeItem(STORE + key);
+			return undefined;
+		}
+		return { url: value.url, header: value.header, savedAt: value.savedAt };
 	} catch {
 		return undefined;
 	}
@@ -287,16 +306,17 @@ export interface PaidOrder {
 	source?: { network: string; transaction: Hex | null };
 }
 
+/** Result of `GET /v1/x402/fund` after USDC has been minted to the merchant wallet on Arc. */
+export interface FundedResult {
+	recipient: Address;
+	amountUnits: string;
+	transaction: Hex | null;
+	source?: { network: string; transaction: Hex | null };
+}
+
 const RESEND_FOR_MS = 4 * 60_000;
 
-/**
- * Sends a signed payment and waits for its receipt. "On its way" (202) and "could not tell" (502, a network error)
- * are answered by sending the same payment again: never by signing another. Throws the API's refusal.
- */
-export async function sendPayment(
-	payment: Remembered,
-	onwait: () => void = () => {}
-): Promise<PaidOrder> {
+async function sendWithRetry<T>(payment: Remembered, onwait: () => void = () => {}): Promise<T> {
 	const started = Date.now();
 	for (;;) {
 		let response: Response | undefined;
@@ -308,7 +328,7 @@ export async function sendPayment(
 		} catch {
 			response = undefined;
 		}
-		if (response?.status === 200) return (await response.json()) as PaidOrder;
+		if (response?.status === 200) return (await response.json()) as T;
 		// 429: sub3 is taking no more payments this minute and has done nothing with this one yet.
 		const unknown =
 			!response || response.status === 202 || response.status === 429 || response.status >= 500;
@@ -319,6 +339,17 @@ export async function sendPayment(
 		await new Promise((done) => setTimeout(done, 3000));
 	}
 }
+
+/**
+ * Sends a signed payment and waits for its receipt. "On its way" (202) and "could not tell" (502, a network error)
+ * are answered by sending the same payment again: never by signing another. Throws the API's refusal.
+ */
+export const sendPayment = (payment: Remembered, onwait?: () => void): Promise<PaidOrder> =>
+	sendWithRetry<PaidOrder>(payment, onwait);
+
+/** Sends a signed cross-chain funding transfer and waits until USDC arrives on Arc. */
+export const sendFund = (payment: Remembered, onwait?: () => void): Promise<FundedResult> =>
+	sendWithRetry<FundedResult>(payment, onwait);
 
 /** Asks the wallet for the signature. A wallet signs for a network only while it is on it (the caller switches). */
 export async function signAuthorization(

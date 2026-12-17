@@ -31,8 +31,9 @@
 		s.addEventListener('change', () => tick++);
 	});
 
-	// Re-evaluated every second, so that a short blip does not pop the panel up.
+	// Re-evaluated every second while a phone session is active, so a short blip does not pop the panel up.
 	$effect(() => {
+		if (!session) return;
 		const timer = setInterval(() => tick++, 1000);
 		return () => clearInterval(timer);
 	});

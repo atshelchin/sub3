@@ -174,6 +174,46 @@ pub fn largest_burn(logs: &[Log]) -> Option<B256> {
         .map(|(_, tx)| tx)
 }
 
+/// A crossing found in a portal's `Sent` log whose memo is a `sub3:fund:v1` direct Arc funding transfer.
+pub struct LoggedFund {
+    /// The transaction on the source network that burned the money.
+    pub transaction: B256,
+    /// Who receives the USDC on Arc (`Sub3Portal.Sent.recipient` and memo recipient).
+    pub recipient: Address,
+    /// How much was burned.
+    pub amount: U256,
+}
+
+fn fund_tag() -> B256 {
+    keccak256(b"sub3:fund:v1")
+}
+
+/// The memo logged with a direct Arc funding transfer (`abi.encode(keccak256("sub3:fund:v1"), recipient, salt)`).
+pub fn fund_memo(recipient: Address, salt: B256) -> Bytes {
+    (fund_tag(), recipient, salt).abi_encode().into()
+}
+
+/// `Sub3Portal.Transfer.memoHash` for a direct Arc funding transfer.
+pub fn fund_memo_hash(recipient: Address, salt: B256) -> B256 {
+    keccak256(fund_memo(recipient, salt))
+}
+
+/// Reads `Sent(..., recipient, ..., (amount, memo))` when `memo` is an exact `fund_memo` whose recipient matches.
+pub fn logged_fund(log: &Log) -> Option<LoggedFund> {
+    let [_, _, topic_recipient, _] = log.topics.as_slice() else { return None };
+    let (amount, memo) = <(U256, Bytes)>::abi_decode_params(&log.data).ok()?;
+    if memo.len() != 96 {
+        return None;
+    }
+    let (tag, memo_recipient, _) = <(B256, Address, B256)>::abi_decode(&memo).ok()?;
+    let recipient = Address::from_word(*topic_recipient);
+    (tag == fund_tag() && memo_recipient == recipient).then_some(LoggedFund {
+        transaction: log.transaction,
+        recipient,
+        amount,
+    })
+}
+
 /// Reads `Sent(bytes32 indexed transferId, address indexed recipient, address indexed payer, uint256 amount,
 /// bytes memo)`. `None` for a log whose memo is not exactly an order (anyone can send a crossing with any memo).
 pub fn logged_order(log: &Log) -> Option<LoggedOrder> {
@@ -368,6 +408,18 @@ mod tests {
         let mut short = log(order.abi_encode().into());
         short.data = vec![0; 16].into();
         assert!(logged_order(&short).is_none());
+
+        // Direct Arc funding memos round-trip as LoggedFund and never collide with LoggedOrder.
+        let fund_memo_bytes = fund_memo(address(0xdd), B256::repeat_byte(0x44));
+        assert_eq!(fund_memo_bytes.len(), 96);
+        assert!(logged_order(&log(fund_memo_bytes.clone())).is_none());
+        let fund = logged_fund(&log(fund_memo_bytes)).unwrap();
+        assert_eq!(fund.transaction, B256::repeat_byte(0x77));
+        assert_eq!(fund.recipient, address(0xdd));
+        assert_eq!(fund.amount, U256::from(500_079u64));
+        // Mismatched recipient between topic and memo is rejected.
+        let wrong_recipient = fund_memo(address(0xee), B256::repeat_byte(0x44));
+        assert!(logged_fund(&log(wrong_recipient)).is_none());
     }
 
     #[test]

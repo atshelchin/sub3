@@ -5,12 +5,14 @@
 	import { onMount } from 'svelte';
 	import type { Address, Hex } from 'viem';
 	import ConnectWallet from '#lib/components/ConnectWallet.svelte';
+	import LanguageMenu from '#lib/components/LanguageMenu.svelte';
 	import Logo from '#lib/components/Logo.svelte';
 	import PaymentAsset from '#lib/components/PaymentAsset.svelte';
 	import SiteIdentity from '#lib/components/SiteIdentity.svelte';
 	import PhoneStatus from '#lib/components/PhoneStatus.svelte';
 	import { siteContext, type SiteContext } from '#lib/dapp/site.ts';
-	import type { WalletLink } from '#lib/dapp/link.ts';
+	import { forgetBrowserWallet, reconnectBrowserWallet, type WalletLink } from '#lib/dapp/link.ts';
+	import { appHref } from '#lib/i18n/links.ts';
 	import {
 		pay,
 		orderPaid,
@@ -102,12 +104,18 @@
 	let link: WalletLink | undefined = $state();
 	let balances = $state<Record<number, bigint | undefined>>({});
 	let settledBalancesFor = $state('');
+	let balancesFor = '';
+	let balanceTick = $state(0);
+	let refreshingBalances = $state(false);
+	let copiedAddr = $state(false);
+	let copiedAddrTimer: ReturnType<typeof setTimeout> | undefined;
 	let userPickedNetwork = $state(false);
 	let autoSelectedFor = $state('');
 	let showDetails = $state(false);
 	let accessState: Access | null | undefined = $state();
 	let acknowledged = $state(false);
 	let step: Step | 'signing' | 'crossing' | 'idle' | 'done' = $state('idle');
+	let crossingSeconds = $state(0);
 	// Paying with USDC on another network (INTERFACES.md §2.9): which way to pay is chosen (0: this network), what
 	// it takes there, and what the paying address is on both networks.
 	let chosen = $state(0);
@@ -160,12 +168,19 @@
 	const userParam = (params.get('user') ?? '').toLowerCase();
 
 	onMount(async () => {
+		void reconnectBrowserWallet().then((restored) => {
+			if (restored && !link) void linked(restored);
+		});
 		try {
-			// A checkout link also works on its own (shared, pasted): it then shows the merchant's verified domain.
-			site = await siteContext({ direct: true });
 			if (!productParam || !itemParam) throw new Error(t('checkout.errorNoProduct'));
 			if (userParam && !isAddress(userParam)) throw new Error(t('checkout.errorUserNotAddress'));
-			const [n, p] = await Promise.all([network(), fetchProduct(productParam)]);
+			// A checkout link also works on its own (shared, pasted): it then shows the merchant's verified domain.
+			const [s, n, p] = await Promise.all([
+				siteContext({ direct: true }),
+				network(),
+				fetchProduct(productParam)
+			]);
+			site = s;
 			net = n;
 			prod = p;
 			// The product's logo comes from the opening site's own sub3.json; failure just leaves no logo. Opened
@@ -282,6 +297,23 @@
 			? sourceBalance !== undefined && !!crossing && sourceBalance >= crossing.amount
 			: balance !== undefined && !!split && balance >= split.total
 	);
+	const isShort = $derived(
+		!!link &&
+			((source && !pending && !!action && !!crossing && sourceBalance !== undefined && !enough) ||
+				(!source && !recoverable && !!action && balance !== undefined && !enough))
+	);
+	const otherFunded = $derived.by(() => {
+		let best: { index: number; opt: (typeof payOptions)[number] } | undefined;
+		for (let i = 0; i < payOptions.length; i++) {
+			if (i === chosen) continue;
+			const opt = payOptions[i];
+			if (!opt.sufficient || opt.balance === undefined) continue;
+			if (!best || opt.balance > (best.opt.balance ?? 0n)) {
+				best = { index: i, opt };
+			}
+		}
+		return best;
+	});
 	const canPay = $derived(
 		!!split &&
 			!!link &&
@@ -388,9 +420,19 @@
 		const n = net;
 		const srcs = sources;
 		const who = payer as Address | undefined;
-		balances = {};
-		settledBalancesFor = '';
-		if (!n || !who) return;
+		void balanceTick;
+		if (!n || !who) {
+			balances = {};
+			balancesFor = '';
+			settledBalancesFor = '';
+			refreshingBalances = false;
+			return;
+		}
+		if (balancesFor !== who) {
+			balances = {};
+			balancesFor = who;
+			settledBalancesFor = '';
+		}
 		let cancelled = false;
 		const chains = [n, ...srcs];
 		Promise.allSettled(
@@ -400,11 +442,31 @@
 				})
 			)
 		).then(() => {
-			if (!cancelled) settledBalancesFor = who;
+			if (!cancelled) {
+				settledBalancesFor = who;
+				refreshingBalances = false;
+			}
 		});
 		return () => {
 			cancelled = true;
 		};
+	});
+
+	$effect(() => {
+		if (link?.kind === 'browser' && link.accounts.length === 0) switchWallet();
+	});
+
+	// Count elapsed seconds while a cross-chain payment is settling so the user knows it is actively progressing.
+	$effect(() => {
+		if (step !== 'crossing') {
+			crossingSeconds = 0;
+			return;
+		}
+		crossingSeconds = 0;
+		const timer = setInterval(() => {
+			crossingSeconds += 1;
+		}, 1000);
+		return () => clearInterval(timer);
 	});
 
 	// On first connect, automatically pick a funded source chain if this network lacks enough balance.
@@ -474,19 +536,37 @@
 	}
 
 	async function linked(l: WalletLink) {
+		if (l.kind !== 'browser') forgetBrowserWallet();
 		link = l;
 		error = '';
 	}
 
 	function switchWallet() {
+		forgetBrowserWallet();
 		link = undefined;
 		balances = {};
+		balancesFor = '';
 		settledBalancesFor = '';
+		refreshingBalances = false;
 		userPickedNetwork = false;
 		autoSelectedFor = '';
 		account = undefined;
 		sameAddress = false;
 		error = '';
+	}
+
+	function refreshBalances() {
+		if (!net || !payer || refreshingBalances) return;
+		refreshingBalances = true;
+		balanceTick += 1;
+	}
+
+	async function copyPayerAddress() {
+		if (!link) return;
+		await navigator.clipboard.writeText(link.accounts[0]);
+		copiedAddr = true;
+		clearTimeout(copiedAddrTimer);
+		copiedAddrTimer = setTimeout(() => (copiedAddr = false), 1500);
 	}
 
 	async function reload() {
@@ -623,9 +703,6 @@
 			}
 			error = crossingMessage(e);
 			await reload();
-		} finally {
-			// Back on this network, for whatever the person does next. Their choice if the wallet asks.
-			if (step !== 'done') ensureChain(l, n).catch(() => {});
 		}
 	}
 
@@ -758,18 +835,44 @@
 	});
 	/** What the chosen way to pay costs in all, and of it what carrying it across costs. */
 	const total = $derived(source ? crossing?.amount : split?.total);
+	const payLoadingReason = $derived.by(() => {
+		if (!link || step !== 'idle') return undefined;
+		if (decision && 'blocked' in decision) return undefined;
+		if (accessState === undefined) return t('checkout.payLoading');
+		if (source && !pending && !crossing && !crossingIssue) return t('checkout.payQuoting');
+		if (source ? !pending && sourceBalance === undefined : !recoverable && balance === undefined)
+			return t('checkout.payCheckingBalance');
+		return undefined;
+	});
 	// An upgrade is paid on this network only, so its total is always known (split is, once the network is).
 	const payLabel = $derived(
 		(source ? pending : recoverable)
 			? t('checkout.payCheck')
-			: total === undefined
-				? t('checkout.pay')
-				: action === 'upgrade'
-					? t('checkout.payUpgrade', { amount: money(total, dec) })
-					: action === 'renewal'
-						? t('checkout.payRenew', { amount: money(total, dec) })
-						: t('checkout.payAmount', { amount: money(total, dec) })
+			: payLoadingReason
+				? payLoadingReason
+				: total === undefined
+					? t('checkout.pay')
+					: action === 'upgrade'
+						? t('checkout.payUpgrade', { amount: money(total, dec) })
+						: action === 'renewal'
+							? t('checkout.payRenew', { amount: money(total, dec) })
+							: t('checkout.payAmount', { amount: money(total, dec) })
 	);
+	const accountHref = $derived.by(() => {
+		const base = appHref('/account');
+		if (!prod) return base;
+		const sep = base.includes('?') ? '&' : '?';
+		return `${base}${sep}product=${encodeURIComponent(prod.product)}`;
+	});
+	const merchantWebsite = $derived.by(() => {
+		const raw = prod?.merchant.url?.trim() ?? '';
+		try {
+			const u = new URL(raw);
+			return u.protocol === 'https:' ? { url: u.toString(), host: u.host } : undefined;
+		} catch {
+			return undefined;
+		}
+	});
 </script>
 
 <svelte:head><title>{t('checkout.pageTitle')}</title></svelte:head>
@@ -902,6 +1005,21 @@
 				{#if returnIn > 0}
 					<p class="faint small center">{t('checkout.returning', { count: returnIn })}</p>
 				{/if}
+			{:else if site && prod}
+				<div class="direct-actions">
+					<!-- eslint-disable svelte/no-navigation-without-resolve -- localized internal href via appHref() -->
+					<a class="button primary large block" href={accountHref}>{t('checkout.viewPurchases')}</a>
+					{#if merchantWebsite}
+						<a
+							class="button ghost block"
+							href={merchantWebsite.url}
+							target="_blank"
+							rel="external noreferrer"
+						>
+							{t('checkout.visitMerchant', { host: merchantWebsite.host })} ↗
+						</a>
+					{/if}
+				</div>
 			{/if}
 		</div>
 	{:else if prod && item && site && net}
@@ -1232,7 +1350,7 @@
 				{/if}
 
 				{#if link}
-					{#if (source && crossingIssue) || (source && !pending && (accountBlocked || (contractAccount && account !== undefined))) || forSomeoneElse || (source && !pending && action && crossing && sourceBalance !== undefined && !enough) || (!source && !recoverable && action && balance !== undefined && !enough)}
+					{#if (source && crossingIssue) || (source && !pending && (accountBlocked || (contractAccount && account !== undefined))) || forSomeoneElse || isShort}
 						<div class="alerts">
 							{#if source && crossingIssue}
 								<p class="small warn">{crossingIssue}</p>
@@ -1270,26 +1388,58 @@
 									{before}<span class="mono">{shortAddress(beneficiary)}</span>{after}
 								</p>
 							{/if}
-							{#if source && !pending && action && crossing && sourceBalance !== undefined && !enough}
-								<p class="small warn">
-									{t('checkout.notEnough', { symbol: source.symbol, network: source.name })}
-									{#if net.testnet}
-										<!-- eslint-disable-next-line svelte/no-at-html-tags -- our own message; parameters are escaped (rich) -->
-										{@html rich('checkout.faucet', { url: FAUCET })}
-									{:else}
-										{t('checkout.addFundsOrPayHere', { network: net.name })}
+							{#if isShort}
+								<div class="short-box" role="status">
+									<p class="small warn">
+										{t('checkout.notEnough', {
+											symbol: source ? source.symbol : net.symbol,
+											network: source ? source.name : net.name
+										})}
+										{#if net.testnet}
+											<!-- eslint-disable-next-line svelte/no-at-html-tags -- our own message; parameters are escaped (rich) -->
+											{@html rich('checkout.faucet', { url: FAUCET })}
+										{:else if !otherFunded}
+											{t('checkout.addFunds')}
+										{/if}
+									</p>
+									{#if otherFunded}
+										<button
+											type="button"
+											class="switch-funded"
+											onclick={() => {
+												chosen = otherFunded.index;
+												userPickedNetwork = true;
+											}}
+										>
+											{t('checkout.switchToFunded', {
+												network: otherFunded.opt.name,
+												balance: tokenAmount(
+													otherFunded.opt.balance ?? 0n,
+													otherFunded.opt.decimals ?? dec,
+													{ cut: true, bare: true }
+												),
+												symbol: otherFunded.opt.symbol
+											})}
+										</button>
 									{/if}
-								</p>
-							{:else if !source && !recoverable && action && balance !== undefined && !enough}
-								<p class="small warn">
-									{t('checkout.notEnough', { symbol: net.symbol, network: net.name })}
-									{#if net.testnet}
-										<!-- eslint-disable-next-line svelte/no-at-html-tags -- our own message; parameters are escaped (rich) -->
-										{@html rich('checkout.faucet', { url: FAUCET })}
-									{:else}
-										{t('checkout.addFunds')}
-									{/if}
-								</p>
+									<div class="short-actions">
+										<button type="button" class="ghost small" onclick={copyPayerAddress}>
+											{copiedAddr
+												? t('checkout.copiedAddress')
+												: t('checkout.copyAddress', { address: shortAddress(link.accounts[0]) })}
+										</button>
+										<button
+											type="button"
+											class="ghost small"
+											onclick={refreshBalances}
+											disabled={refreshingBalances}
+										>
+											{refreshingBalances
+												? t('checkout.refreshingBalance')
+												: t('checkout.refreshBalance')}
+										</button>
+									</div>
+								</div>
 							{/if}
 						</div>
 					{/if}
@@ -1310,6 +1460,13 @@
 							{/each}
 						</ol>
 						<p class="small muted center">{stepHint[step]}</p>
+						{#if step === 'crossing'}
+							<p class="small faint center bridging-reassure" role="status">
+								{crossingSeconds >= 30
+									? t('checkout.crossingStillWorking', { count: crossingSeconds })
+									: t('checkout.crossingReassure', { count: crossingSeconds })}
+							</p>
+						{/if}
 					{/if}
 				</div>
 			</section>
@@ -1336,6 +1493,7 @@
 	<p class="foot small faint">
 		{t('checkout.footer')}
 	</p>
+	<div class="lang-foot"><LanguageMenu align="center" /></div>
 </main>
 
 <style>
@@ -1635,9 +1793,66 @@
 		color: var(--muted);
 	}
 	.progress li.now {
+		position: relative;
 		border-top-color: var(--text);
 		color: var(--text);
 		font-weight: 500;
+		animation: progressPulse 1.6s ease-in-out infinite;
+	}
+	@keyframes progressPulse {
+		0%,
+		100% {
+			opacity: 1;
+		}
+		50% {
+			opacity: 0.55;
+		}
+	}
+	@media (prefers-reduced-motion: reduce) {
+		.progress li.now {
+			animation: none;
+		}
+	}
+	.bridging-reassure {
+		margin: 4px 0 0;
+		font-variant-numeric: tabular-nums;
+	}
+	.short-box {
+		display: grid;
+		gap: 8px;
+		padding: 12px 14px;
+		border: 1px solid color-mix(in srgb, var(--warn) 35%, var(--line));
+		border-radius: 12px;
+		background: color-mix(in srgb, var(--warn) 6%, var(--surface));
+	}
+	.short-box p {
+		margin: 0;
+	}
+	.switch-funded {
+		justify-content: center;
+		width: 100%;
+		height: auto;
+		min-height: 36px;
+		padding: 8px 12px;
+		border-color: var(--selected);
+		background: var(--surface);
+		color: var(--text);
+		font-size: 0.875rem;
+		font-weight: 500;
+		font-variant-numeric: tabular-nums;
+	}
+	.switch-funded:hover {
+		background: var(--surface-2);
+	}
+	.short-actions {
+		display: flex;
+		flex-wrap: wrap;
+		gap: 6px;
+	}
+	.short-actions button {
+		height: 28px;
+		padding: 0 10px;
+		font-size: 12px;
 	}
 	.center {
 		text-align: center;
@@ -1711,6 +1926,13 @@
 	.done .center {
 		margin: 10px 0 0;
 	}
+	.direct-actions {
+		display: grid;
+		gap: 8px;
+	}
+	.direct-actions a {
+		text-decoration: none;
+	}
 	.check {
 		width: 52px;
 		height: 52px;
@@ -1728,6 +1950,13 @@
 	.foot {
 		text-align: center;
 		margin-top: 20px;
+	}
+	.lang-foot {
+		display: flex;
+		justify-content: center;
+		margin-top: 6px;
+		font-size: 12px;
+		opacity: 0.85;
 	}
 	.error {
 		margin-top: 12px;

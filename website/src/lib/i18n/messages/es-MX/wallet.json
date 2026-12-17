@@ -51,5 +51,6 @@
 	"methodSendCalls": "Enviar un lote de llamadas",
 	"methodSwitchChain": "Cambiar de red",
 	"methodAddChain": "Agregar una red",
-	"consentAccount": "Hay una billetera del celular vinculada a este navegador. ¿Permitir que {origin} la use para mostrar tus compras?"
+	"consentAccount": "Hay una billetera del celular vinculada a este navegador. ¿Permitir que {origin} la use para mostrar tus compras?",
+	"orCopyLink": "o copia el enlace"
 }

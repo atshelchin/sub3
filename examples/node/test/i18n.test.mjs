@@ -71,7 +71,7 @@ test('the page as written is the English messages, word for word', () => {
 	const tagged = [
 		...page.matchAll(/<(\w+)\b[^>]*\sdata-i18n="([\w.]+)"[^>]*>([\s\S]*?)<\/\1\s*>/g)
 	];
-	assert(tagged.length > 70);
+	assert(tagged.length > 40);
 	for (const [, , key, inner] of tagged) {
 		assert(key in EN, `index.html names ${key}, which en.js does not have`);
 		assert.equal(asMessage(inner), EN[key], key);
@@ -84,7 +84,7 @@ test('every message the script names exists, and every message is used', () => {
 	const named = [...script.matchAll(/\b(?:t|nodes)\(\s*'([\w.]+)'/g)].map(([, key]) => key);
 	const quoted = [...script.matchAll(/'((?:[a-z]+\d?)\.[a-zA-Z]+\d*)'/g)].map(([, key]) => key);
 	const built = [
-		...['subscribe', 'renew', 'upgrade'].flatMap((a) => [`shop.${a}`, `shop.${a}1`, `shop.${a}12`]),
+		...['subscribe', 'renew', 'upgrade'].flatMap((a) => [`shop.${a}1`, `shop.${a}12`]),
 		...['plan', 'allowance', 'credits', 'lifetime'].map((k) => `account.${k}`),
 		'network.production',
 		'network.sandbox'

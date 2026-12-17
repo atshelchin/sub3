@@ -51,5 +51,6 @@
 	"methodSendCalls": "Toplu çağrı gönderme",
 	"methodSwitchChain": "Ağ değiştirme",
 	"methodAddChain": "Ağ ekleme",
-	"consentAccount": "Bu tarayıcıyla eşleştirilmiş bir telefon cüzdanı var. {origin} sitesinin bu cüzdanı satın alımlarınızı göstermek için kullanmasına izin verilsin mi?"
+	"consentAccount": "Bu tarayıcıyla eşleştirilmiş bir telefon cüzdanı var. {origin} sitesinin bu cüzdanı satın alımlarınızı göstermek için kullanmasına izin verilsin mi?",
+	"orCopyLink": "veya bağlantıyı kopyala"
 }

@@ -15,10 +15,7 @@ export default {
 	'suggest.dismiss': 'No thanks',
 
 	'intro.title': 'A small app that takes payments with sub3',
-	'intro.lead': 'Use it as a customer would, and see the code behind each step.',
-	'intro.skipSteps': 'Skip the steps',
-	'intro.everything': 'Everything at once.',
-	'intro.guidedTour': 'Take the guided tour',
+	'intro.lead': 'Use it as a customer would, and inspect the code behind it anytime.',
 
 	'setup.needsSandbox': 'Sandbox: test USDC is free from <a>the faucet</a>. About two minutes.',
 	'setup.fundsSandbox': 'Test USDC on Arc Testnet is free from <a>the faucet</a>.',
@@ -27,21 +24,24 @@ export default {
 	'setup.fundsMainnet': 'Real USDC here.',
 	'setup.fundsSwitch': '<a>Switch to the sandbox</a>.',
 	'setup.needsLocal': 'Local sub3 stack.',
+	'setup.copyAddress': 'Copy address',
+	'setup.copiedAddress': 'Address copied',
+	'setup.faucetAction': 'Get free test USDC',
 
 	'network.production': 'Mainnet',
 	'network.sandbox': 'Sandbox',
 	'network.local': 'Local',
 
-	'step.userSees': 'Your user sees',
-	'step.codeDoes': 'Your code does',
+	'dev.toggle': 'Code & API',
+	'dev.toggleHide': 'Hide code & API',
+	'dev.title': 'Developer view',
+	'dev.requests': 'Live requests & responses',
+
 	'step.showCode': 'Show the code',
 	'step.opens': 'Opens',
 	'step.serverAsks': 'Your server asks',
 	'step.inBrowser': 'In the browser, <code>public/app.js</code>',
-	'step.sr': 'Step {step} of 5:',
-	'step.srDone': 'Step {step} of 5, done:',
 
-	'step1.title': 'Sign in with a wallet',
 	'step1.button': 'Sign in with a wallet',
 	'step1.signedInAs': 'Signed in as {address}',
 	'step1.yourWallet': 'your wallet',
@@ -51,8 +51,6 @@ export default {
 	'step1.serverCaption':
 		"On the server, <code>sub3.mjs</code>: the token's subject is the user's address",
 
-	'step2.title': 'See what the app knows about you',
-	'step2.account': 'Your account',
 	'step2.refresh': 'Refresh',
 	'step2.tryAgain': 'Try again',
 	'step2.dev':
@@ -63,8 +61,8 @@ export default {
 		'On the server, <code>sub3.mjs</code>: the one read, cached for 30 seconds',
 	'step2.rulesCaption':
 		"<code>config.mjs</code>: this app's rules turn the answer into what the user may do",
-	'step2.next': 'Next: buy something',
 
+	'account.signInPrompt': 'Sign in with your wallet to try buying a plan or running credits.',
 	'account.plan': 'Plan',
 	'account.allowance': 'Allowance',
 	'account.credits': 'Credits',
@@ -82,23 +80,17 @@ export default {
 		one: '{credits} ({count} payment confirming)',
 		other: '{credits} ({count} payments confirming)'
 	},
-	'account.signInFirst': 'Sign in first.',
 	'account.loadFailed': 'Could not load your account. You are still signed in.',
 
-	'step3.title': "Buy something on sub3's checkout",
 	'step3.shopTitle': 'What you can buy',
 	'step3.upgradeNote': 'An upgrade starts now at full price; the rest of the old plan is lost.',
 	'step3.dev':
 		'Items and prices come from sub3. Each button is a link to its checkout, and the money goes straight to the merchant.',
 	'step3.firstButtonOpens': 'The first button opens',
 	'step3.helperCaption': '<code>public/sub3.js</code>, the helper to copy into your frontend',
-	'step3.skip': 'Skip this step',
 
 	'shop.nothingForSale': 'This product has nothing for sale yet.',
 	'shop.signInToBuy': 'Sign in to buy.',
-	'shop.subscribe': 'Subscribe',
-	'shop.renew': 'Renew',
-	'shop.upgrade': 'Upgrade',
 	'shop.after': 'After {date}',
 	'shop.subscribe1': 'Subscribe: 1 month',
 	'shop.subscribe12': 'Subscribe: 12 months',
@@ -127,7 +119,6 @@ export default {
 		other: '{count} credits, {cost} per run.'
 	},
 
-	'step4.title': 'Come back and see what changed',
 	'step4.checkAgain': 'Check again',
 	'step4.dev':
 		'The result in the URL is only a hint. Your server looks the order up and reads access again: no webhooks.',
@@ -135,16 +126,12 @@ export default {
 	'step4.aside':
 		"A result that never arrives is found later: <code>syncPacks</code> lists the user's orders (<code>GET /v1/orders</code>) and credits each receipt once.",
 
-	'change.nothingYet': 'Nothing bought yet',
-	'change.whatShows': 'What a payment changes shows here.',
 	'change.confirmed': 'Payment confirmed',
 	'change.nothingChanged': 'Nothing changed in your account.',
 	'change.checking': 'Checking your payment…',
 	'change.notYet': 'Payment not confirmed yet',
 	'change.notLost': 'It will not be lost.',
-	'step4.next': 'Next: use it',
 
-	'step5.title': 'Use what you bought',
 	'step5.feature': 'Uppercase a text',
 	'step5.textLabel': 'Text',
 	'step5.run': 'Run',
@@ -158,8 +145,6 @@ export default {
 		'<code>ledger.mjs</code>, inside <code>reserve</code>: one database transaction',
 	'step5.aside':
 		'A retry with the same <code>Idempotency-Key</code> is not charged again, and a failed run gives back what it took.',
-	'step5.finish': 'Finish',
-	'step5.skipToEnd': 'Skip to the end',
 
 	'use.runsLeft': { one: '{count} run left this cycle', other: '{count} runs left this cycle' },
 	'use.credits': { one: '{count} credit', other: '{count} credits' },
@@ -173,21 +158,6 @@ export default {
 	'use.tookAllowance': "Took {cost} from this cycle's allowance.",
 	'use.tookCredits': 'Took {cost} from your credits.',
 	'use.noPacks': 'This product sells no credit packs.',
-
-	'summary.signedInAs': 'Signed in as {address}',
-	'summary.signedIn': 'Signed in',
-	'summary.planLeft': {
-		one: '{plan}, {count} left this cycle',
-		other: '{plan}, {count} left this cycle'
-	},
-	'summary.noPlan': 'No plan',
-	'summary.credits': { one: '{count} credit', other: '{count} credits' },
-	'summary.nothingBought': 'Nothing bought',
-	'summary.bought': 'Bought {item}',
-	'summary.skipped': 'Skipped',
-	'summary.confirmed': 'Confirmed by your server',
-	'summary.confirming': 'Confirming',
-	'summary.ran': { one: 'Ran {count} time', other: 'Ran {count} times' },
 
 	'notice.confirming': 'Payment received, waiting for confirmation…',
 	'notice.stillConfirming': 'Still confirming. Refresh in a minute; the payment will not be lost.',
@@ -221,18 +191,14 @@ export default {
 
 	'next.title': 'Add sub3 to your own app',
 	'next.lead': 'Two hosted pages and one API question. No SDK, no API key.',
-	'next.create': 'Create your product',
 	'next.dashboard': 'Open the sandbox dashboard',
 	'next.agent': 'Give your coding agent one sentence',
 	'next.prompt': 'Add sub3 to this app for my product <handle/key>, following {url}.',
 	'next.copy': 'Copy',
 	'next.copied': 'Copied',
 	'next.selected': 'Selected',
-	'next.yourself': 'Or write it yourself',
 	'next.guide': 'Step-by-step guide',
 	'next.source': 'Source of this demo',
-	'next.showAll': 'Show everything at once',
-	'next.startAgain': 'Start again',
 
 	'footer.about': 'A demo of sub3.',
 	'footer.source': 'Source',

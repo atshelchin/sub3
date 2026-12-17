@@ -7,8 +7,9 @@
 	let {
 		url,
 		compact = false,
+		secondary = false,
 		onretry
-	}: { url: string; compact?: boolean; onretry?: () => void } = $props();
+	}: { url: string; compact?: boolean; secondary?: boolean; onretry?: () => void } = $props();
 	let copied = $state(false);
 	let manual = $state(false);
 	let linkField: HTMLTextAreaElement | undefined = $state();
@@ -17,6 +18,24 @@
 		void url;
 		copied = false;
 		manual = false;
+	});
+
+	const walletApps = $derived.by(() => {
+		if (compact || !url.startsWith('https://')) return [];
+		const stripped = url.replace(/^https?:\/\//, '');
+		const encoded = encodeURIComponent(url);
+		return [
+			{ name: 'MetaMask', href: `https://link.metamask.io/dapp/${stripped}` },
+			{ name: 'Coinbase Wallet', href: `https://go.cb-w.com/dapp?cb_url=${encoded}` },
+			{
+				name: 'OKX Wallet',
+				href: `https://www.okx.com/download?deeplink=${encodeURIComponent(`okx://wallet/dapp/url?dappUrl=${encoded}`)}`
+			},
+			{
+				name: 'Trust Wallet',
+				href: `https://link.trustwallet.com/open_url?coin_id=60&url=${encoded}`
+			}
+		];
 	});
 
 	async function selectLink() {
@@ -43,7 +62,20 @@
 		<h3>{t('wallet.openTitle')}</h3>
 		<p class="muted">{t('wallet.openDetail')}</p>
 	{/if}
-	<button class="copy" class:primary={!compact} onclick={copy} disabled={!url}>
+	{#if walletApps.length}
+		<div class="wallet-apps">
+			{#each walletApps as app (app.name)}
+				<!-- eslint-disable svelte/no-navigation-without-resolve -- external wallet app deep link -->
+				<a class="wallet-app" href={app.href} rel="external noreferrer">
+					<span>{app.name}</span>
+					<span aria-hidden="true">↗</span>
+				</a>
+				<!-- eslint-enable svelte/no-navigation-without-resolve -->
+			{/each}
+		</div>
+		<span class="small faint or-copy">{t('wallet.orCopyLink')}</span>
+	{/if}
+	<button class="copy" class:primary={!compact && !secondary} onclick={copy} disabled={!url}>
 		<svg
 			viewBox="0 0 24 24"
 			fill="none"
@@ -91,6 +123,33 @@
 	p {
 		margin: 0;
 		max-width: 34ch;
+	}
+	.wallet-apps {
+		display: grid;
+		grid-template-columns: repeat(2, minmax(0, 1fr));
+		gap: 8px;
+		width: 100%;
+	}
+	.wallet-app {
+		display: inline-flex;
+		align-items: center;
+		justify-content: space-between;
+		gap: 6px;
+		min-height: 40px;
+		padding: 0 12px;
+		border: 1px solid var(--line-strong);
+		border-radius: 10px;
+		background: var(--surface);
+		color: var(--text);
+		font-size: 0.85rem;
+		font-weight: 500;
+		text-decoration: none;
+	}
+	.wallet-app:hover {
+		background: var(--surface-2);
+	}
+	.or-copy {
+		margin: -2px 0;
 	}
 	.copy {
 		gap: 8px;

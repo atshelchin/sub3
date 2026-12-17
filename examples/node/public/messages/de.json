@@ -5,17 +5,11 @@
 	"page.signOut": "Abmelden",
 	"page.loading": "Wird geladen…",
 	"page.language": "Sprache",
-
 	"suggest.text": "Diese Seite gibt es auch auf Deutsch.",
 	"suggest.action": "Auf Deutsch lesen",
 	"suggest.dismiss": "Nein, danke",
-
 	"intro.title": "Eine kleine App, die mit sub3 Zahlungen annimmt",
 	"intro.lead": "Probieren Sie die App aus Sicht der Kundschaft aus und sehen Sie zu jedem Schritt den Code dahinter.",
-	"intro.skipSteps": "Schritte überspringen",
-	"intro.everything": "Sie sehen alles auf einmal.",
-	"intro.guidedTour": "Zur geführten Tour",
-
 	"setup.needsSandbox": "Sandbox: Test-USDC gibt es kostenlos beim <a>Faucet</a>. Die Demo dauert etwa zwei Minuten.",
 	"setup.fundsSandbox": "Test-USDC auf Arc Testnet gibt es kostenlos beim <a>Faucet</a>.",
 	"setup.needsMainnet": "Mainnet: Bezahlt wird mit echten USDC.",
@@ -23,30 +17,19 @@
 	"setup.fundsMainnet": "Hier wird mit echten USDC bezahlt.",
 	"setup.fundsSwitch": "<a>Zur Sandbox wechseln</a>.",
 	"setup.needsLocal": "Lokaler sub3-Stack.",
-
 	"network.production": "Mainnet",
 	"network.sandbox": "Sandbox",
 	"network.local": "Lokal",
-
-	"step.userSees": "Was Ihre Nutzer sehen",
-	"step.codeDoes": "Was Ihr Code tut",
 	"step.showCode": "Code anzeigen",
 	"step.opens": "Öffnet",
 	"step.serverAsks": "Ihr Server fragt",
 	"step.inBrowser": "Im Browser, <code>public/app.js</code>",
-	"step.sr": "Schritt {step} von 5:",
-	"step.srDone": "Schritt {step} von 5, erledigt:",
-
-	"step1.title": "Mit Wallet anmelden",
 	"step1.button": "Mit Wallet anmelden",
 	"step1.signedInAs": "Angemeldet mit {address}",
 	"step1.yourWallet": "Ihrer Wallet",
 	"step1.dev": "Ihre Nutzer signieren mit ihrer Wallet eine Nachricht. sub3 gibt ein JWT zurück, das Ihr Server prüft – ohne Passwörter.",
 	"step1.popup": "sub3 stattdessen in einem Pop-up-Fenster öffnen",
 	"step1.serverCaption": "Auf dem Server, <code>sub3.mjs</code>: Das Subject des Tokens ist die Adresse der Nutzer-Wallet",
-
-	"step2.title": "Sehen, was die App über Sie weiß",
-	"step2.account": "Ihr Konto",
 	"step2.refresh": "Aktualisieren",
 	"step2.tryAgain": "Erneut versuchen",
 	"step2.dev": "Eine Abfrage pro Nutzer. Kontingent und Credits zählt diese App selbst, nicht sub3.",
@@ -54,8 +37,6 @@
 	"step2.rawLabel": "Antwort von sub3 auf GET /v1/access",
 	"step2.accessCaption": "Auf dem Server, <code>sub3.mjs</code>: die einzige Abfrage, 30 Sekunden lang zwischengespeichert",
 	"step2.rulesCaption": "<code>config.mjs</code>: Die Regeln dieser App leiten aus der Antwort ab, was Nutzer dürfen",
-	"step2.next": "Weiter: etwas kaufen",
-
 	"account.plan": "Tarif",
 	"account.allowance": "Kontingent",
 	"account.credits": "Credits",
@@ -76,22 +57,14 @@
 		"one": "{credits} ({count} Zahlung wartet auf Bestätigung)",
 		"other": "{credits} ({count} Zahlungen warten auf Bestätigung)"
 	},
-	"account.signInFirst": "Melden Sie sich zuerst an.",
 	"account.loadFailed": "Ihr Konto konnte nicht geladen werden. Sie sind weiterhin angemeldet.",
-
-	"step3.title": "Über die Bezahlseite von sub3 etwas kaufen",
 	"step3.shopTitle": "Das können Sie kaufen",
 	"step3.upgradeNote": "Ein Upgrade gilt sofort und kostet den vollen Preis; die Restlaufzeit des alten Tarifs geht verloren.",
 	"step3.dev": "Angebote und Preise kommen von sub3. Jeder Button ist ein Link zur passenden Bezahlseite, und das Geld geht direkt an den Anbieter.",
 	"step3.firstButtonOpens": "Der erste Button öffnet",
 	"step3.helperCaption": "<code>public/sub3.js</code>, die Hilfsdatei, die Sie in Ihr Frontend kopieren",
-	"step3.skip": "Schritt überspringen",
-
 	"shop.nothingForSale": "Für dieses Produkt gibt es noch keine Angebote.",
 	"shop.signInToBuy": "Melden Sie sich an, um zu kaufen.",
-	"shop.subscribe": "Abonnieren",
-	"shop.renew": "Verlängern",
-	"shop.upgrade": "Upgraden",
 	"shop.after": "Nach dem {date}",
 	"shop.subscribe1": "1 Monat abonnieren",
 	"shop.subscribe12": "12 Monate abonnieren",
@@ -125,23 +98,15 @@
 		"one": "{count} Credit, {cost} pro Durchlauf.",
 		"other": "{count} Credits, {cost} pro Durchlauf."
 	},
-
-	"step4.title": "Zurückkommen und sehen, was sich geändert hat",
 	"step4.checkAgain": "Erneut prüfen",
 	"step4.dev": "Das Ergebnis in der URL ist nur ein Hinweis. Ihr Server ruft die Bestellung selbst ab und prüft den Zugriff erneut – ohne Webhooks.",
 	"step4.caption": "Auf dem Server, <code>sub3.mjs</code>: ausstehend, bis die Zahlung bestätigt ist",
 	"step4.aside": "Kommt ein Ergebnis nie an, findet sich die Zahlung später: <code>syncPacks</code> listet die Bestellungen der Wallet auf (<code>GET /v1/orders</code>) und schreibt die Credits jedes Belegs genau einmal gut.",
-
-	"change.nothingYet": "Noch nichts gekauft",
-	"change.whatShows": "Hier sehen Sie, was eine Zahlung ändert.",
 	"change.confirmed": "Zahlung bestätigt",
 	"change.nothingChanged": "An Ihrem Konto hat sich nichts geändert.",
 	"change.checking": "Zahlung wird geprüft…",
 	"change.notYet": "Zahlung noch nicht bestätigt",
 	"change.notLost": "Sie geht nicht verloren.",
-	"step4.next": "Weiter: das Gekaufte nutzen",
-
-	"step5.title": "Das Gekaufte nutzen",
 	"step5.feature": "Text in Großbuchstaben umwandeln",
 	"step5.textLabel": "Text",
 	"step5.run": "Ausführen",
@@ -152,9 +117,6 @@
 	"step5.serverCaption": "Auf dem Server, <code>app.mjs</code>",
 	"step5.ledgerCaption": "<code>ledger.mjs</code>, in <code>reserve</code>: eine Datenbanktransaktion",
 	"step5.aside": "Ein erneuter Versuch mit demselben <code>Idempotency-Key</code> wird nicht noch einmal abgebucht, und ein fehlgeschlagener Durchlauf bucht zurück, was er abgezogen hat.",
-	"step5.finish": "Abschließen",
-	"step5.skipToEnd": "Zum Ende springen",
-
 	"use.runsLeft": {
 		"one": "noch {count} Durchlauf in diesem Abrechnungszeitraum",
 		"other": "noch {count} Durchläufe in diesem Abrechnungszeitraum"
@@ -173,32 +135,9 @@
 	"use.tookAllowance": "{cost} vom Kontingent dieses Abrechnungszeitraums abgezogen.",
 	"use.tookCredits": "{cost} von Ihren Credits abgezogen.",
 	"use.noPacks": "Dieses Produkt verkauft keine Credit-Pakete.",
-
-	"summary.signedInAs": "Angemeldet mit {address}",
-	"summary.signedIn": "Angemeldet",
-	"summary.planLeft": {
-		"one": "{plan}, noch {count} in diesem Abrechnungszeitraum",
-		"other": "{plan}, noch {count} in diesem Abrechnungszeitraum"
-	},
-	"summary.noPlan": "Kein Tarif",
-	"summary.credits": {
-		"one": "{count} Credit",
-		"other": "{count} Credits"
-	},
-	"summary.nothingBought": "Nichts gekauft",
-	"summary.bought": "{item} gekauft",
-	"summary.skipped": "Übersprungen",
-	"summary.confirmed": "Von Ihrem Server bestätigt",
-	"summary.confirming": "Wird bestätigt",
-	"summary.ran": {
-		"one": "{count} Mal ausgeführt",
-		"other": "{count} Mal ausgeführt"
-	},
-
 	"notice.confirming": "Zahlung eingegangen, wartet auf Bestätigung…",
 	"notice.stillConfirming": "Die Bestätigung läuft noch. Aktualisieren Sie in einer Minute – die Zahlung geht nicht verloren.",
 	"notice.paymentConfirmed": "Zahlung bestätigt: {item}.",
-
 	"activity.title": "Was gerade passiert ist",
 	"log.config": {
 		"one": "{product}: {count} Angebot von sub3 gelesen (GET /v1/products).",
@@ -221,26 +160,19 @@
 	"log.refused": "Abgelehnt",
 	"log.refusedDetail": "POST /api/run antwortete mit {status}: {message}",
 	"log.error": "Fehler",
-
 	"next.title": "sub3 in Ihre eigene App einbauen",
 	"next.lead": "Zwei gehostete Seiten und eine API-Abfrage. Kein SDK, kein API-Schlüssel.",
-	"next.create": "Produkt anlegen",
 	"next.dashboard": "Sandbox-Dashboard öffnen",
 	"next.agent": "Ihrem Coding-Agenten einen Satz geben",
 	"next.prompt": "Integriere sub3 in diese App für mein Produkt <handle/key> und halte dich dabei an {url}.",
 	"next.copy": "Kopieren",
 	"next.copied": "Kopiert",
 	"next.selected": "Markiert",
-	"next.yourself": "Oder selbst programmieren",
 	"next.guide": "Schritt-für-Schritt-Anleitung",
 	"next.source": "Quellcode dieser Demo",
-	"next.showAll": "Alles auf einmal anzeigen",
-	"next.startAgain": "Von vorn beginnen",
-
 	"footer.about": "Eine Demo von sub3.",
 	"footer.source": "Quellcode",
 	"footer.guide": "Integrationsanleitung",
-
 	"errors.checkoutCancelled": "Bezahlvorgang abgebrochen. Es wurde nichts abgebucht.",
 	"errors.signInCancelled": "Anmeldung abgebrochen.",
 	"errors.alreadyOwned": "Sie besitzen dieses Angebot bereits.",
@@ -263,5 +195,13 @@
 	"errors.busy": "sub3 konnte gerade nicht antworten. Versuchen Sie es erneut",
 	"errors.unexpected": "Unerwartete Antwort von sub3",
 	"errors.unexpectedReceipt": "Unerwarteter Beleg von sub3",
-	"errors.somethingWrong": "Etwas ist schiefgelaufen"
+	"errors.somethingWrong": "Etwas ist schiefgelaufen",
+	"dev.toggle": "Code & API",
+	"dev.toggleHide": "Code & API ausblenden",
+	"dev.title": "Entwickleransicht",
+	"dev.requests": "Live-Anfragen & Antworten",
+	"account.signInPrompt": "Melde dich mit deiner Wallet an, um Abos oder Credits zu testen.",
+	"setup.copyAddress": "Adresse kopieren",
+	"setup.copiedAddress": "Kopiert",
+	"setup.faucetAction": "Kostenlose Test-USDC holen"
 }

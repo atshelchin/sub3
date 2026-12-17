@@ -140,5 +140,21 @@
 	"assetOnNote": "di {network} · {note}",
 	"details": "Rincian",
 	"changeNetwork": "Ubah",
-	"tokenContract": "Kontrak {symbol}"
+	"tokenContract": "Kontrak {symbol}",
+	"switchToFunded": "Bayar via {network} ({balance} {symbol})",
+	"copyAddress": "Salin {address}",
+	"copiedAddress": "Alamat disalin",
+	"refreshBalance": "Perbarui saldo",
+	"refreshingBalance": "Memperbarui…",
+	"crossingReassure": {
+		"other": "Biasanya 15–30 dtk · tanda tangan sudah terkirim ({count} dtk)"
+	},
+	"crossingStillWorking": {
+		"other": "Masih mengonfirmasi penyelesaian lintas jaringan · harap tunggu ({count} dtk)"
+	},
+	"payLoading": "Memeriksa status…",
+	"payQuoting": "Mengambil kuotasi…",
+	"payCheckingBalance": "Memeriksa saldo…",
+	"viewPurchases": "Lihat pembelian saya",
+	"visitMerchant": "Kunjungi {host}"
 }

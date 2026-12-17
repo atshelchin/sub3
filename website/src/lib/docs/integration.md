@@ -152,8 +152,8 @@ From [`node/public/sub3.js`](https://sub3.dev/examples/node/public/sub3.js), the
 export function openSub3(path, { site, redirect = true } = {}) {
 	const origin = new URL(site).origin;
 	const url = new URL(site.replace(/\/$/, '') + path); // keeps the site's path: https://sub3.dev/sandbox/login
+	url.searchParams.set('return', location.origin + location.pathname + location.search);
 	if (redirect) {
-		url.searchParams.set('return', location.origin + location.pathname + location.search);
 		location.assign(url.href);
 		return new Promise(() => {}); // the page is leaving
 	}

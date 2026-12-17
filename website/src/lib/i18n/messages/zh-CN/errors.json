@@ -28,8 +28,8 @@
 	"contractTierMismatch": "此账户当前有其他会员套餐生效（可能有人刚为它付款）。未扣款。页面已显示可选操作：续费、升级到更高等级，或在当前套餐到期后切换。",
 	"contractNoActiveMembership": "当前没有生效中的会员可以升级，请直接购买该会员套餐。",
 	"contractNotAnUpgrade": "只能升级到更高的等级。",
-	"contractMembershipChangedSinceQuote": "付款过程中您的会员状态发生了变化，未扣款。页面已显示最新状态，请核对后再次确认。",
-	"contractAlreadyOwned": "您已拥有该商品。",
+	"contractMembershipChangedSinceQuote": "付款过程中你的会员状态发生了变化，未扣款。页面已显示最新状态，请核对后再次确认。",
+	"contractAlreadyOwned": "你已拥有该商品。",
 	"contractInsufficientBalance": "此网络上的余额不足。",
 	"contractInsufficientAllowance": "授权额度不足，请重试。",
 	"apiUnauthorized": "登录已过期，请重新登录。",
@@ -45,7 +45,7 @@
 	"apiInternal": "sub3 出现问题，请稍后重试。",
 	"apiEnvironmentMismatch": "网站与 API 的环境不一致。",
 	"apiTokenDecimals": "无法读取代币的小数位数。",
-	"walletCancelled": "您已在钱包中取消。",
+	"walletCancelled": "你已在钱包中取消。",
 	"walletAccountNotAllowed": "钱包未允许使用此账户。请重新连接后重试。",
 	"walletUnsupported": "钱包不支持此请求。",
 	"walletPhoneDisconnected": "与手机的连接已断开，请重新连接。",
@@ -70,7 +70,7 @@
 	"crossingOnItsWay": "付款正在途中，尚未到账。款项不会丢失，几分钟后重新打开此页面，选择“查询付款结果”即可。",
 	"velaDidNotOpen": "Vela 未能打开，请重试。",
 	"velaWindowClosed": "Vela 窗口已关闭。重试即可重新打开。",
-	"velaClosedBeforeConfirming": "您在确认前关闭了 Vela。",
-	"openFromSite": "请从您要登录的网站打开此页面（以弹窗形式，或带上返回地址）。",
-	"unitsInvalid": "units 必须是 1 到 {max} 之间的整数。"
+	"velaClosedBeforeConfirming": "你在确认前关闭了 Vela。",
+	"openFromSite": "请从你要登录的网站打开此页面（以弹窗形式，或带上返回地址）。",
+	"unitsInvalid": "数量必须是 1 到 {max} 之间的整数。"
 }

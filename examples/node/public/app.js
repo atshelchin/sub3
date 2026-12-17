@@ -1,6 +1,6 @@
-// The page. It leads a first-time reader through the integration one step at a time (sign in, read access, buy,
-// see the access change, use it), and shows everything at once to those who ask. What to copy is in sub3.js;
-// here, signIn, buy and receive are the three functions that talk to sub3's hosted pages and to the backend.
+// The page. Shows a live SaaS playground immediately (sign in, buy a plan or credits, run the paid feature),
+// with an on-demand Developer X-Ray drawer for inspecting requests, JSON responses, code and live logs. What to
+// copy is in sub3.js; here, signIn, buy and receive talk to sub3's hosted pages and to the backend.
 import { checkoutPath, openSub3 as openPage, readSub3Result } from './sub3.js';
 import {
 	GAP,
@@ -29,22 +29,18 @@ const $ = (id) => document.getElementById(id);
 // The app may be served under a path (demo.sub3.dev/sandbox): its API and its session belong to that path.
 const BASE = location.pathname.replace(/\/[^/]*$/, '');
 const SESSION = `session${BASE}`;
-const GUIDE = `guide${BASE}`; // how far this tab is through the steps
-const VIEW = `view${BASE}`; // 'all' once the reader asked for everything at once
+const ORDER_STATE = `order${BASE}`; // before/after snapshot of the latest purchase for the change banner
+const DEV = `dev${BASE}`;
 let token = sessionStorage.getItem(SESSION);
 let config;
 let account;
 let busy = false;
 
-// The guide. `step` is the one being read (6: finished). `before` and `after` are the account around the last
-// checkout and `order` is what it returned, so step 4 can show what the payment changed.
-let guide = { step: 1, ...stored(GUIDE) };
-let view = localStorage.getItem(VIEW) === 'all' ? 'all' : 'guide';
-const opened = new Set(); // finished steps the reader opened again
+let lastPurchase = stored(ORDER_STATE);
+let devOpen = localStorage.getItem(DEV) === 'true';
 let outcome = null; // the last run of the paid feature
 let lastOrder = null; // the order the backend was last asked to check
 let lastKey = null; // the Idempotency-Key of the last run
-let landed = 0; // the step to bring into view when this load came back from sub3's page
 
 function stored(key) {
 	try {
@@ -53,7 +49,7 @@ function stored(key) {
 		return {};
 	}
 }
-const keep = () => sessionStorage.setItem(GUIDE, JSON.stringify(guide));
+const keepPurchase = () => sessionStorage.setItem(ORDER_STATE, JSON.stringify(lastPurchase));
 
 async function api(path, body, headers = {}) {
 	if (body?.order) lastOrder = body.order;
@@ -101,10 +97,9 @@ function signOut() {
 	token = null;
 	account = null;
 	outcome = null;
-	guide = { step: 1 };
-	opened.clear();
+	lastPurchase = {};
 	sessionStorage.removeItem(SESSION);
-	sessionStorage.removeItem(GUIDE);
+	sessionStorage.removeItem(ORDER_STATE);
 }
 
 const options = () => ({ site: config.site, redirect: !$('popup').checked });
@@ -121,37 +116,30 @@ async function buy(item, units) {
 	await receive(await openSub3(path, options()));
 }
 
-// From a click on an item. The account is remembered first, so that step 4 can show what the payment changed.
-// With redirects the page leaves inside buy(), and the rest happens in start() after the return.
+// From a click on an item. The account is remembered first, so that the confirmation banner can show what changed.
 async function purchase(item, units) {
 	await run(async () => {
-		guide.before = snapshot(account);
-		guide.item = item.key;
-		keep();
+		lastPurchase = { before: snapshot(account), item: item.key };
+		keepPurchase();
 		await buy(item, units);
 		paid();
 	});
-	if (view === 'guide' && guide.step === 4) show(4);
 }
 
 // After receive() has handled a checkout result: the backend has looked the order up and re-read access.
 function paid() {
-	guide.order = lastOrder;
-	guide.settled = !account.pending;
-	guide.after = snapshot(account);
-	guide.bought = guide.item;
-	if (view === 'guide' && guide.step === 3) guide.step = 4;
-	keep();
+	lastPurchase.order = lastOrder;
+	lastPurchase.settled = !account.pending;
+	lastPurchase.after = snapshot(account);
+	lastPurchase.bought = lastPurchase.item;
+	keepPurchase();
 	outcome = null;
-	log(t('log.checkout'), t('log.checkoutDetail', { item: nameOf(guide.item) }));
+	log(t('log.checkout'), t('log.checkoutDetail', { item: nameOf(lastPurchase.item) }));
 	logAccess(t('log.afterPayment'));
-	if (guide.settled && (view === 'all' || guide.step !== 4))
-		notify(t('notice.paymentConfirmed', { item: nameOf(guide.item) }));
+	if (lastPurchase.settled) notify(t('notice.paymentConfirmed', { item: nameOf(lastPurchase.item) }));
 }
 
 function signedIn() {
-	if (guide.step < 2) guide.step = 2;
-	keep();
 	log(t('log.signedIn'), t('log.signedInDetail'));
 	logAccess(t('log.askedAccess'));
 }
@@ -173,8 +161,6 @@ function link(text, href) {
 const short = (address) => `${address.slice(0, 6)}…${address.slice(-4)}`;
 const nameOf = (key) => config.items.find((item) => item.key === key)?.name ?? key;
 const sells = (kind) => config.items.some((item) => item.kind === kind);
-// The step the guide is on: signing in comes first, and nothing later can be shown without the account.
-const current = () => (!token ? 1 : !account ? 2 : Math.max(guide.step, 2));
 // Where this page asks sub3 to send the user back to (with redirects).
 const back = () =>
 	$('popup').checked ? '' : `&return=${location.origin}${location.pathname}${location.search}`;
@@ -235,8 +221,8 @@ function tierAction(item) {
 	return 'after';
 }
 
-function buyButton(label, item, units, enabled = true) {
-	const b = el('button', 'btn', label);
+function buyButton(label, item, units, enabled = true, primary = false) {
+	const b = el('button', primary ? 'btn primary small' : 'btn small', label);
 	b.type = 'button';
 	b.setAttribute('aria-describedby', `item-${item.key}`);
 	b.disabled = busy || !account || !enabled;
@@ -244,8 +230,8 @@ function buyButton(label, item, units, enabled = true) {
 	return b;
 }
 
-// One item of the product. The guide offers one button each; the full view also offers a year and five packs.
-function itemRow(item, all) {
+// One item of the product, always visible with monthly and annual options for tiers.
+function itemRow(item) {
 	const name = el('strong', '', item.name);
 	name.id = `item-${item.key}`;
 	let price = 'shop.price';
@@ -256,19 +242,20 @@ function itemRow(item, all) {
 		const action = tierAction(item);
 		const premium = item.level >= config.rules.premiumLevel;
 		price = 'shop.priceMonthly';
-		detail = t(premium ? 'shop.tierRunsPremium' : 'shop.tierRuns', {
-			count: config.rules.allowances[item.key]
-		});
-		if (all) detail += GAP + t('shop.tierYear', { price: money((item.price * 10).toFixed(2)) });
+		detail =
+			t(premium ? 'shop.tierRunsPremium' : 'shop.tierRuns', {
+				count: config.rules.allowances[item.key]
+			}) +
+			GAP +
+			t('shop.tierYear', { price: money((item.price * 10).toFixed(2)) });
 		if (account?.tier === item.key) state = t('shop.yourPlan', { date: day(account.end) });
 		if (action === 'after')
 			buttons = [buyButton(t('shop.after', { date: day(account.end) }), item, 1, false)];
-		else if (all)
+		else
 			buttons = [
-				buyButton(t(`shop.${action}1`), item, 1),
+				buyButton(t(`shop.${action}1`), item, 1, true, action === 'subscribe'),
 				buyButton(t(`shop.${action}12`), item, 12)
 			];
-		else buttons = [buyButton(t(`shop.${action}`), item, 1)];
 	} else if (item.kind === 'lifetime') {
 		const owned = account?.lifetime.includes(item.key);
 		price = 'shop.priceOnce';
@@ -281,8 +268,7 @@ function itemRow(item, all) {
 		detail = item.name.includes(item.credits)
 			? t('shop.perRun', { count: cost })
 			: t('shop.packDetail', { count: item.credits, cost: number(cost) });
-		buttons = [buyButton(t('shop.buy'), item, 1)];
-		if (all) buttons.push(buyButton(t('shop.buy5'), item, 5));
+		buttons = [buyButton(t('shop.buy'), item, 1), buyButton(t('shop.buy5'), item, 5)];
 	}
 	return el(
 		'li',
@@ -313,6 +299,15 @@ function showNetworks() {
 	);
 }
 
+function externalizeLinks(root) {
+	for (const a of root.querySelectorAll('a')) {
+		if (a.href.startsWith('https://')) {
+			a.target = '_blank';
+			a.rel = 'noreferrer';
+		}
+	}
+}
+
 // The parts of the page that depend only on the configuration: the network, what a visitor needs, the links.
 function setUp() {
 	showNetworks();
@@ -322,6 +317,7 @@ function setUp() {
 	const sandbox =
 		config.networks?.sandbox &&
 		config.networks.sandbox + (LOCALE === 'en' ? '' : `?lang=${LOCALE}`);
+	$('faucet-link').hidden = config.environment !== 'sandbox';
 	if (config.environment === 'sandbox') {
 		$('needs').append(...nodes('setup.needsSandbox', { href: faucet }));
 		$('funds').append(...nodes('setup.fundsSandbox', { href: faucet }));
@@ -336,6 +332,8 @@ function setUp() {
 		$('needs').append(...nodes('setup.needsLocal'));
 		$('funds').hidden = true;
 	}
+	externalizeLinks($('needs'));
+	externalizeLinks($('funds'));
 	showUrl('call-products', `${config.api}/v1/products/${config.product}`);
 	$('prompt').textContent = t('next.prompt', { url: `${home}/llms.txt` });
 	// sub3.dev's pages in this page's language: the guide at /ja/docs, the dashboard with ?lang=.
@@ -355,92 +353,30 @@ function setUp() {
 		$(id).href = href;
 }
 
-// The line a finished step keeps showing.
-function summary(step) {
-	if (step === 1)
-		return account
-			? t('summary.signedInAs', { address: short(account.user) })
-			: t('summary.signedIn');
-	if (step === 2) {
-		if (!account) return '';
-		const has = [];
-		if (account.tier)
-			has.push(t('summary.planLeft', { plan: nameOf(account.tier), count: account.allowance }));
-		else if (sells('tier')) has.push(t('summary.noPlan'));
-		if (account.lifetime.length) has.push(list(account.lifetime.map(nameOf)));
-		if (relevant('credits')) has.push(t('summary.credits', { count: account.credits }));
-		return has.join(' · ') || t('summary.nothingBought');
-	}
-	if (step === 3)
-		return guide.bought
-			? t('summary.bought', { item: nameOf(guide.bought) })
-			: t('summary.skipped');
-	if (step === 4)
-		return t(
-			!guide.order ? 'summary.skipped' : guide.settled ? 'summary.confirmed' : 'summary.confirming'
-		);
-	return guide.ran ? t('summary.ran', { count: guide.ran }) : t('summary.skipped');
-}
-
-// A step's heading row. Only a finished step opens and closes, so only then is the row a button.
-function headOf(section, toggles) {
-	const old = section.querySelector('.step-head');
-	if ((old.tagName === 'BUTTON') === toggles) return old;
-	const head = el(toggles ? 'button' : 'div', 'step-head', ...old.childNodes);
-	if (toggles) {
-		const step = Number(section.dataset.step);
-		head.type = 'button';
-		head.setAttribute('aria-controls', `body-${step}`);
-		head.onclick = () => {
-			if (!opened.delete(step)) opened.add(step);
-			render();
-		};
-	}
-	old.replaceWith(head);
-	return head;
-}
-
-function renderSteps(now, all) {
-	for (const section of document.querySelectorAll('.step')) {
-		const step = Number(section.dataset.step);
-		const state = all ? 'plain' : step < now ? 'done' : step === now ? 'current' : 'todo';
-		const open = all || step === now || (state === 'done' && opened.has(step));
-		section.className = `step ${state}${open ? ' open' : ''}`;
-		const head = headOf(section, state === 'done');
-		if (state === 'done') head.setAttribute('aria-expanded', String(open));
-		section.querySelector('.step-body').hidden = !open;
-		section.querySelector('.step-n').textContent = state === 'done' ? '✓' : step;
-		section.querySelector('.sr').textContent = all
-			? ''
-			: `${t(state === 'done' ? 'step.srDone' : 'step.sr', { step })} `;
-		section.querySelector('.step-summary').textContent = state === 'done' ? summary(step) : '';
-	}
-}
-
 function renderAccount() {
 	const rows = account ? facts(account).filter(([key]) => relevant(key)) : [];
 	$('account').replaceChildren(
-		...rows.flatMap(([key, value]) => [el('dt', '', t(`account.${key}`)), el('dd', '', value)])
+		...rows.flatMap(([key, value]) => [
+			el('div', 'metric', el('dt', '', t(`account.${key}`)), el('dd', '', value))
+		])
 	);
 	$('account').hidden = !rows.length;
 	let note = '';
-	if (!token) note = t('account.signInFirst');
-	else if (!account) note = t(busy ? 'page.loading' : 'account.loadFailed');
-	else if (!rows.length) note = t('shop.nothingForSale');
+	if (token && !account) note = t(busy ? 'page.loading' : 'account.loadFailed');
+	else if (account && !rows.length) note = t('shop.nothingForSale');
 	$('account-note').textContent = note;
 	$('account-note').hidden = !note;
 	$('refresh').textContent = t(token && !account ? 'step2.tryAgain' : 'step2.refresh');
 	$('refresh').hidden = !token;
 	$('refresh').disabled = busy;
-	$('to-buy').disabled = busy || !account;
 	const user = account?.user ?? '0x…';
 	showUrl('call-access', `${config.api}/v1/access?product=${config.product}&user=${user}`);
 	$('raw').textContent = account ? JSON.stringify(account.sub3, null, 2) : '';
 	$('raw').hidden = !account;
 }
 
-function renderShop(all) {
-	$('items').replaceChildren(...config.items.map((item) => itemRow(item, all)));
+function renderShop() {
+	$('items').replaceChildren(...config.items.map((item) => itemRow(item)));
 	$('items').hidden = !config.items.length;
 	const note = !config.items.length
 		? t('shop.nothingForSale')
@@ -466,13 +402,13 @@ function renderShop(all) {
 
 // What the last payment changed: the account before the checkout beside the account after it.
 function renderChange() {
-	const { order, settled } = guide;
-	const after = guide.after ?? (account && snapshot(account));
-	let title = t('change.nothingYet');
-	let note = t('change.whatShows');
+	const { order, settled, before } = lastPurchase;
+	const after = lastPurchase.after ?? (account && snapshot(account));
+	let title = '';
+	let note = '';
 	let rows = [];
 	if (order && settled && after) {
-		const was = new Map(facts(guide.before ?? after));
+		const was = new Map(facts(before ?? after));
 		rows = facts(after).filter(([key, value]) => was.get(key) !== value);
 		title = t('change.confirmed');
 		note = rows.length ? '' : t('change.nothingChanged');
@@ -482,11 +418,12 @@ function renderChange() {
 		]);
 	} else if (order && busy) {
 		title = t('change.checking');
-		note = '';
 	} else if (order) {
 		title = t('change.notYet');
 		note = t('change.notLost');
 	}
+	$('change-banner').hidden = !order;
+	$('change-banner').dataset.pending = String(Boolean(order && !settled));
 	$('change-title').textContent = title;
 	$('change').replaceChildren(...rows);
 	$('change').hidden = !rows.length;
@@ -513,74 +450,49 @@ function renderUse() {
 	showCall('call-run', 'POST /api/run', `Idempotency-Key: ${lastKey ?? t('use.newId')}`);
 	$('result').textContent = outcome?.text ?? outcome?.error ?? '';
 	$('result').className = outcome?.error ? 'error' : '';
-	$('result').hidden = !outcome;
 	$('charged').textContent = outcome?.note ?? '';
 	$('charged').hidden = !outcome?.note;
 	// Out of credits: offer the product's packs, if it sells any.
 	const packs = outcome?.short ? config.items.filter((item) => item.kind === 'pack') : [];
 	$('topup').replaceChildren(
 		...packs.map((item) =>
-			buyButton(t('use.buyPack', { item: item.name, price: money(item.price) }), item, 1)
+			buyButton(t('use.buyPack', { item: item.name, price: money(item.price) }), item, 1, true, true)
 		)
 	);
 	$('topup').hidden = !packs.length;
-	$('finish').className = guide.ran ? 'btn guide' : 'btn';
-	$('finish').textContent = t(guide.ran ? 'step5.finish' : 'step5.skipToEnd');
+}
+
+function renderDev() {
+	$('dev-panel').hidden = !devOpen;
+	const label = t(devOpen ? 'dev.toggleHide' : 'dev.toggle');
+	$('dev-toggle').textContent = label;
+	$('dev-toggle').setAttribute('aria-pressed', String(devOpen));
+	$('dev-toggle-inline').textContent = label;
+	$('dev-toggle-inline').setAttribute('aria-expanded', String(devOpen));
 }
 
 function render() {
 	if (!config) return;
-	const all = view === 'all';
-	const now = current();
-	document.body.classList.toggle('all', all);
 	$('main').dataset.state = 'ready';
-	$('who').textContent = account ? short(account.user) : '';
-	$('who').title = account?.user ?? '';
+	if (account) {
+		$('who').replaceChildren(el('span', 'dot-live'), short(account.user));
+		$('who').title = account.user;
+	}
+	$('who').hidden = !account;
 	$('signout').hidden = !token;
-	$('intro').hidden = !all && now > 1;
-	$('lead').hidden = Boolean(token);
-	renderSteps(now, all);
-
 	$('signed-out').hidden = Boolean(token);
 	$('signed-in').hidden = !token;
 	$('signin').disabled = busy;
 	$('address').textContent = account?.user ?? t('step1.yourWallet');
+	$('copy-addr').hidden = !account;
+	$('faucet-link').hidden = config.environment !== 'sandbox' || !account;
 	const handle = config.product.split('/')[0];
 	showUrl('call-login', `${config.site}${withLang(`/login?merchant=${handle}`)}${back()}`);
 	renderAccount();
-	renderShop(all);
+	renderShop();
 	renderChange();
 	renderUse();
-	$('next').hidden = !all && now < 6;
-}
-
-// Moves the reader to a step (6: what to do next): focus for the keyboard, and into view if it is not.
-function show(step) {
-	const target = step > 5 ? $('next') : $(`step-${step}`).querySelector('.step-heading');
-	target.focus({ preventScroll: true });
-	const { top } = target.getBoundingClientRect();
-	if (top < 0 || top > innerHeight * 0.5) target.scrollIntoView({ block: 'start' });
-}
-
-function go(step) {
-	guide.step = step;
-	keep();
-	render();
-	show(step);
-}
-
-// With everything at once or step by step; the choice is remembered.
-function setView(next) {
-	view = next;
-	if (next === 'all') localStorage.setItem(VIEW, next);
-	else {
-		localStorage.removeItem(VIEW);
-		guide = { step: token ? 2 : 1 };
-		keep();
-		opened.clear();
-	}
-	render();
-	scrollTo(0, 0);
+	renderDev();
 }
 
 function notify(text, kind = '') {
@@ -626,7 +538,7 @@ function say(message) {
 	return premium ? t('errors.premiumNeeds', { level: number(premium[1]) }) : message;
 }
 
-// The log of the full view: what just happened, and which piece did it.
+// The log of the developer panel: what just happened, and which piece did it.
 function log(step, detail, kind = '') {
 	const time = clock(new Date());
 	$('log').prepend(
@@ -666,25 +578,53 @@ async function run(task) {
 	}
 }
 
-// Redirects by default; a popup keeps the app's page open, where the browser allows it.
-$('popup').checked = localStorage.getItem('popup') === 'true';
+async function copyAddress(button, resetText) {
+	if (!account?.user) return;
+	try {
+		await navigator.clipboard.writeText(account.user);
+		button.textContent = t('setup.copiedAddress');
+		setTimeout(resetText, 1600);
+	} catch {
+		getSelection()?.selectAllChildren($('address'));
+	}
+}
+
+function toggleDev() {
+	devOpen = !devOpen;
+	localStorage.setItem(DEV, String(devOpen));
+	renderDev();
+	if (devOpen) $('dev-panel').scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+}
+
+// Popup by default on desktop browsers, redirect on mobile; user preference is remembered.
+const savedPopup = localStorage.getItem('popup');
+const isMobile = /Android|iPhone|iPad|iPod|IEMobile/i.test(navigator.userAgent);
+$('popup').checked = savedPopup === null ? !isMobile : savedPopup === 'true';
 $('popup').onchange = () => {
 	localStorage.setItem('popup', String($('popup').checked));
 	render();
 };
-$('signin').onclick = async () => {
-	await run(async () => {
+
+$('dev-toggle').onclick = toggleDev;
+$('dev-toggle-inline').onclick = toggleDev;
+$('who').onclick = () =>
+	copyAddress($('who'), () => {
+		if (account) $('who').replaceChildren(el('span', 'dot-live'), short(account.user));
+	});
+$('copy-addr').onclick = () =>
+	copyAddress($('copy-addr'), () => {
+		$('copy-addr').textContent = t('setup.copyAddress');
+	});
+
+$('signin').onclick = () =>
+	run(async () => {
 		await signIn();
 		signedIn();
 	});
-	if (account) show(current());
-};
 $('signout').onclick = () => {
 	signOut();
 	notify('');
 	render();
-	show(1);
-	scrollTo(0, 0);
 };
 $('refresh').onclick = () =>
 	run(async () => {
@@ -693,7 +633,7 @@ $('refresh').onclick = () =>
 	});
 $('recheck').onclick = () =>
 	run(async () => {
-		await receive(guide.order);
+		await receive(lastPurchase.order);
 		paid();
 	});
 $('feature').onsubmit = (event) => {
@@ -709,8 +649,6 @@ $('feature').onsubmit = (event) => {
 				text: result.text,
 				note: t(fromAllowance ? 'use.tookAllowance' : 'use.tookCredits', { cost })
 			};
-			guide.ran = (guide.ran ?? 0) + 1;
-			keep();
 			log(t('log.ranIt'), t(fromAllowance ? 'log.ranAllowance' : 'log.ranCredits', { cost }));
 		} catch (error) {
 			if (!token) throw error; // a 401: signed out
@@ -727,13 +665,6 @@ $('feature').onsubmit = (event) => {
 		account = { ...account, ...(await api('/api/account')) };
 	});
 };
-$('to-buy').onclick = () => go(3);
-$('skip-buy').onclick = () => go(5);
-$('to-use').onclick = () => go(5);
-$('finish').onclick = () => go(6);
-for (const button of document.querySelectorAll('.to-all')) button.onclick = () => setView('all');
-for (const button of document.querySelectorAll('.to-guide'))
-	button.onclick = () => setView('guide');
 $('copy').onclick = async () => {
 	try {
 		await navigator.clipboard.writeText($('prompt').textContent);
@@ -764,12 +695,15 @@ async function start() {
 	}
 	const order = result && !result.token;
 	if (order) {
-		// Step 4 shows this order while the backend checks it.
-		guide.item = guide.bought = result.item ?? guide.item;
-		guide.order = { payer: result.payer, orderId: result.orderId };
-		guide.settled = false;
-		if (view === 'guide' && guide.step === 3) guide.step = 4;
-		keep();
+		// Shows this order in the confirmation banner while the backend checks it.
+		lastPurchase = {
+			...lastPurchase,
+			item: result.item ?? lastPurchase.item,
+			bought: result.item ?? lastPurchase.bought,
+			order: { payer: result.payer, orderId: result.orderId },
+			settled: false
+		};
+		keepPurchase();
 	}
 	let received = false;
 	try {
@@ -786,19 +720,12 @@ async function start() {
 	if (received && order) paid();
 	else if (received) signedIn();
 	else logAccess(t('log.askedAccess'));
-	// Back from sub3: the guide goes to its step; the full view only to what a payment changed.
-	if (view === 'guide' && (result || failure)) landed = current();
-	else if (order) landed = 4;
 	if (failure) throw failure;
 }
 
 languageMenu($('language'));
 offerLanguage($('suggestion'));
 
-// A first visit is the page as written, at once. Anything else waits for the account.
-document.body.classList.toggle('all', view === 'all');
-if (!token && view === 'guide' && !location.hash.includes('sub3'))
-	$('main').dataset.state = 'ready';
 await run(start);
 if (!config) {
 	$('loading').replaceChildren(
@@ -809,4 +736,6 @@ if (!config) {
 		})
 	);
 	$('main').dataset.state = 'loading';
-} else if (landed) show(landed);
+} else if (lastPurchase.order) {
+	$('account-card').scrollIntoView({ block: 'nearest' });
+}

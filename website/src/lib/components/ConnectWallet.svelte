@@ -6,7 +6,7 @@
 	import { LOCAL_ANVIL, VELA_WALLET } from '../config';
 	import { localWallet } from '../dapp/local';
 	import OpenInWallet from './OpenInWallet.svelte';
-	import { discoverProviders, type ProviderDetail } from '../eip6963';
+	import { discoverProviders, watchProviders, type ProviderDetail } from '../eip6963';
 	import {
 		allowSite,
 		allowedSites,
@@ -50,12 +50,17 @@
 	let mobile = $state(false);
 	let currentUrl = $state('');
 
-	onMount(async () => {
+	onMount(() => {
 		currentUrl = location.href;
 		mobile =
 			/Android|iPhone|iPad|iPod|IEMobile/i.test(navigator.userAgent) ||
 			(navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
-		await detectWallets();
+		void detectWallets();
+		return watchProviders((detail) => {
+			if (!browserWallets.some((w) => w.info.uuid === detail.info.uuid)) {
+				browserWallets = [...browserWallets, detail];
+			}
+		});
 	});
 
 	async function detectWallets() {
@@ -175,11 +180,14 @@
 </script>
 
 {#if !discovered}
-	<p class="small muted" role="status">{t('wallet.lookingForWallet')}</p>
+	<div class="options" role="status" aria-label={t('wallet.lookingForWallet')}>
+		<div class="skeleton" style="height:62px"></div>
+		<div class="skeleton" style="height:62px"></div>
+	</div>
 {:else if mode === 'choose' && mobile && browserWallets.length === 0}
 	<div class="stack">
 		<div class="options">
-			<button class="option" onclick={useVela} disabled={busy}>
+			<button class="option featured" onclick={useVela} disabled={busy}>
 				<VelaMark />
 				<span>
 					<strong>Vela Wallet <em class="tag">{t('wallet.tagWeb')}</em></strong>
@@ -187,7 +195,9 @@
 				</span>
 			</button>
 		</div>
-		<OpenInWallet url={currentUrl} onretry={detectWallets} />
+		<div class="handoff-wrap">
+			<OpenInWallet url={currentUrl} onretry={detectWallets} secondary />
+		</div>
 		<button class="link small" onclick={usePhone} disabled={busy}
 			>{t('wallet.useAnotherDevice')}</button
 		>
@@ -297,6 +307,18 @@
 		padding: 14px 16px;
 		gap: 14px;
 		white-space: normal;
+	}
+	.option:hover {
+		border-color: var(--line-strong);
+	}
+	.option.featured {
+		border-color: var(--selected);
+		background: var(--surface-2);
+	}
+	.handoff-wrap {
+		border-top: 1px solid var(--line);
+		padding-top: 14px;
+		margin-top: 4px;
 	}
 	.option svg,
 	.option img {

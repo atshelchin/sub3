@@ -140,5 +140,21 @@
 	"assetOnNote": "{network}上 · {note}",
 	"details": "内訳",
 	"changeNetwork": "変更",
-	"tokenContract": "{symbol} コントラクト"
+	"tokenContract": "{symbol} コントラクト",
+	"switchToFunded": "{network} で支払う（残高 {balance} {symbol}）",
+	"copyAddress": "{address} をコピー",
+	"copiedAddress": "アドレスをコピーしました",
+	"refreshBalance": "残高を更新",
+	"refreshingBalance": "更新中…",
+	"crossingReassure": {
+		"other": "通常 15〜30 秒かかります · 署名は送信済みです（{count} 秒）"
+	},
+	"crossingStillWorking": {
+		"other": "クロスチェーン決済を確認中 · このままお待ちください（{count} 秒）"
+	},
+	"payLoading": "状況を確認中…",
+	"payQuoting": "見積を取得中…",
+	"payCheckingBalance": "残高を確認中…",
+	"viewPurchases": "購入履歴を見る",
+	"visitMerchant": "{host} へ進む"
 }

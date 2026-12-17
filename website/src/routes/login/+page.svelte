@@ -6,6 +6,7 @@
 	// the merchant; otherwise only its origin.
 	import { onMount } from 'svelte';
 	import ConnectWallet from '#lib/components/ConnectWallet.svelte';
+	import LanguageMenu from '#lib/components/LanguageMenu.svelte';
 	import Logo from '#lib/components/Logo.svelte';
 	import SiteIdentity from '#lib/components/SiteIdentity.svelte';
 	import PhoneStatus from '#lib/components/PhoneStatus.svelte';
@@ -26,14 +27,16 @@
 
 	let site: SiteContext | undefined = $state();
 	let error = $state('');
-	let step: 'connect' | 'signing' | 'done' = $state('connect');
+	let step: 'connect' | 'switching' | 'signing' | 'done' = $state('connect');
 	let address = $state('');
 	let current: WalletLink | undefined = $state();
 	let declaration: SiteDeclaration | undefined = $state();
 	let request: KeyRequest | null = $state(null);
 	let refused = $state(false);
+	let signAttempt = 0;
 
 	onMount(async () => {
+		void network().catch(() => undefined);
 		try {
 			site = await siteContext();
 		} catch (e) {
@@ -55,15 +58,36 @@
 		}
 	});
 
+	function resetWallet() {
+		signAttempt++;
+		step = 'connect';
+		current = undefined;
+		address = '';
+		error = '';
+	}
+
 	async function linked(link: WalletLink) {
 		if (!site) return;
-		step = 'signing';
+		const attempt = ++signAttempt;
 		error = '';
 		current = link;
 		try {
 			address = link.accounts[0];
-			await ensureChain(link, await network());
+			const net = await network();
+			if (attempt !== signAttempt) return;
+			const allowedChains = new Set<number>([
+				net.chainId,
+				...(net.sources ?? []).map((s) => s.chainId)
+			]);
+			const currentChainId = Number(link.chain.split(':')[1]);
+			if (!Number.isInteger(currentChainId) || !allowedChains.has(currentChainId)) {
+				step = 'switching';
+				await ensureChain(link, net);
+				if (attempt !== signAttempt) return;
+			}
+			step = 'signing';
 			const { nonce, issuedAt, domain, uri } = await authNonce();
+			if (attempt !== signAttempt) return;
 			const chainId = Number(link.chain.split(':')[1]);
 			const grant = request
 				? {
@@ -85,7 +109,9 @@
 				messageHex(message),
 				address
 			])) as string;
+			if (attempt !== signAttempt) return;
 			const session = await authVerify(message, signature);
+			if (attempt !== signAttempt) return;
 			// Vela's window has done its part (Vela Connect: the site closes it).
 			link.close?.();
 			step = 'done';
@@ -99,6 +125,7 @@
 			};
 			setTimeout(() => site?.deliver(result), 900);
 		} catch (e) {
+			if (attempt !== signAttempt) return;
 			step = 'connect';
 			error = friendly(e);
 		}
@@ -142,10 +169,20 @@
 				<h2>{t('login.title')}</h2>
 				<p class="muted small">{t('login.intro')}</p>
 				<ConnectWallet origin={site.origin} purpose="sign in" onlinked={linked} />
+			{:else if step === 'switching'}
+				<h2>{t('checkout.stepNetwork')}</h2>
+				<p class="muted">{t('checkout.hintSwitching')}</p>
+				<div class="skeleton" style="height:4px"></div>
+				<button type="button" class="link small back-wallet" onclick={resetWallet}
+					>{t('wallet.chooseAnother')}</button
+				>
 			{:else if step === 'signing'}
 				<h2>{t('login.signingTitle')}</h2>
 				<p class="muted">{t('login.signingDetail', { address: shortAddress(address) })}</p>
 				<div class="skeleton" style="height:4px"></div>
+				<button type="button" class="link small back-wallet" onclick={resetWallet}
+					>{t('wallet.chooseAnother')}</button
+				>
 			{:else}
 				<!-- One sentence; the site's origin goes in its own element where the message has {origin}. -->
 				{@const [before, after] = t('login.returning').split('{origin}')}
@@ -166,6 +203,7 @@
 	{/if}
 	{#if site}<PhoneStatus link={current} origin={site.origin} onrelink={linked} />{/if}
 	<p class="foot small faint">{t('login.foot')}</p>
+	<div class="lang-foot"><LanguageMenu align="center" /></div>
 </main>
 
 <style>
@@ -178,13 +216,30 @@
 		margin-top: 16px;
 	}
 	.grant {
-		border: 1px solid var(--warn, #c80);
-		border-radius: 8px;
-		padding: 10px 12px;
+		border: 1px solid color-mix(in srgb, var(--warn) 35%, var(--line));
+		border-radius: 12px;
+		background: color-mix(in srgb, var(--warn) 6%, var(--surface));
+		padding: 12px 14px;
 		margin-top: 12px;
 	}
 	.grant p {
 		margin: 4px 0 0;
+		color: var(--muted);
+	}
+	.back-wallet {
+		align-self: flex-start;
+		height: auto;
+		padding: 0;
+		border: 0;
+		background: none;
+		color: var(--muted);
+		text-decoration: underline;
+		text-underline-offset: 3px;
+		font-weight: 400;
+	}
+	.back-wallet:hover {
+		background: none;
+		color: var(--text);
 	}
 	.cancel {
 		margin-top: 8px;
@@ -193,5 +248,12 @@
 	.foot {
 		text-align: center;
 		margin-top: 20px;
+	}
+	.lang-foot {
+		display: flex;
+		justify-content: center;
+		margin-top: 6px;
+		font-size: 12px;
+		opacity: 0.85;
 	}
 </style>

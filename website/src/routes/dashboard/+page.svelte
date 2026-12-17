@@ -12,9 +12,25 @@
 	import Logo from '#lib/components/Logo.svelte';
 	import EnvironmentSwitch from '#lib/components/EnvironmentSwitch.svelte';
 	import PhoneStatus from '#lib/components/PhoneStatus.svelte';
-	import type { WalletLink } from '#lib/dapp/link.ts';
-	import { approveAndSend, send, type Step } from '#lib/dapp/pay.ts';
-	import { network, type Network } from '#lib/api.ts';
+	import { forgetBrowserWallet, reconnectBrowserWallet, type WalletLink } from '#lib/dapp/link.ts';
+	import { approveAndSend, ensureChain, send, type Step } from '#lib/dapp/pay.ts';
+	import {
+		accountOn,
+		authorizationFor,
+		forgetPayment,
+		fundUrl,
+		isKeySignature,
+		paymentHeader,
+		quoteCrossing,
+		rememberedPayment,
+		rememberPayment,
+		sameAccount,
+		sendFund,
+		signAuthorization,
+		type Crossing,
+		type SameAccount
+	} from '#lib/dapp/crossing.ts';
+	import { ApiError, network, siteDeclaration, type Network } from '#lib/api.ts';
 	import { API, ENVIRONMENT, LOCAL, LOCAL_ANVIL } from '#lib/config.ts';
 	import { SANDBOX_SITE } from '#lib/docs/sites.ts';
 	import { balanceOf, merchantFee, type Receipt, type StatsRecord } from '#lib/contract.ts';
@@ -40,6 +56,7 @@
 		merchantFee as merchantFee6,
 		merchantIdOf,
 		quote,
+		randomBytes32,
 		shortAddress,
 		slugKey,
 		usd,
@@ -83,13 +100,30 @@
 	let busy = $state('');
 	let error = $state('');
 	let copied = $state('');
+	let reconnecting = $state(true);
+	let hashRestored = false;
+	const FAUCET = 'https://faucet.circle.com';
 
 	// Register a merchant
 	let reg = $state({ handle: '', url: '', payTo: '' });
 	let regAttempted = $state(false);
 	let balance: bigint | undefined = $state();
+	let refreshingBalance = $state(false);
+	let sourceBalances = $state<Record<number, bigint | undefined>>({});
+	let sourceBalanceTick = $state(0);
+	let fundSourceIdx = $state(0);
+	let fundQuote: Crossing | undefined = $state();
+	let fundQuoteIssue = $state('');
+	let fundAccount: SameAccount | undefined = $state();
+	let fundSameAddress = $state(false);
+	let fundPending = $state(false);
+	let fundingStep: 'idle' | 'switching' | 'signing' | 'crossing' = $state('idle');
+	let fundingSeconds = $state(0);
+	let fundSuccess = $state('');
 	/** merchantFee() from the contract, in token units. */
 	let fee: bigint | undefined = $state();
+	let handleStatus: 'idle' | 'checking' | 'available' | 'taken' | 'error' = $state('idle');
+	let checkedHandle = $state('');
 	/** Addresses that must never be a payout address: what reaches them cannot be taken out. */
 	const notWallets = $derived([net?.contract, net?.token, net?.router]);
 	const regIssues = $derived(
@@ -99,17 +133,68 @@
 			payToIssue(reg.payTo, notWallets)
 		].filter((x): x is string => !!x)
 	);
+	const me = $derived((link?.accounts[0] ?? '') as Address);
+	const dec = $derived(net?.decimals ?? 6);
+	const fundTarget = $derived(fee !== undefined ? fee + 10n ** BigInt(dec) : undefined);
+	const regShort = $derived(fee !== undefined && balance !== undefined && balance < fee);
+	const regSources = $derived(net?.router && (net.sources ?? []).length ? (net.sources ?? []) : []);
+	const fundedSources = $derived.by(() => {
+		if (!regSources.length || fundTarget === undefined) return [];
+		return regSources
+			.filter((s) => {
+				const b = sourceBalances[s.chainId];
+				const pendingHere =
+					net && me ? !!rememberedPayment(`fund:${net.chainId}:${me}:${s.chainId}`) : false;
+				return pendingHere || (b !== undefined && b >= fundTarget + BigInt(s.relayFee));
+			})
+			.sort((a, b) => {
+				const ba = sourceBalances[a.chainId] ?? 0n;
+				const bb = sourceBalances[b.chainId] ?? 0n;
+				return bb > ba ? 1 : bb < ba ? -1 : 0;
+			});
+	});
+	const chosenFundSource = $derived(fundedSources[fundSourceIdx] ?? fundedSources[0]);
+	const fundEndpoint = $derived(
+		chosenFundSource && me ? fundUrl(me, chosenFundSource.chainId) : ''
+	);
+	const activeFundQuote = $derived(fundQuote?.url === fundEndpoint ? fundQuote : undefined);
+	const fundKey = $derived(
+		net && me && chosenFundSource ? `fund:${net.chainId}:${me}:${chosenFundSource.chainId}` : ''
+	);
+	const fundAccountBlocked = $derived(
+		fundAccount === 'different' || (fundAccount === 'one-side' && link?.kind !== 'vela')
+	);
+	const fundContractAccount = $derived(
+		link?.kind === 'vela' || fundAccount === 'same-contract' || fundAccount === 'one-side'
+	);
+	const fundEnough = $derived(
+		chosenFundSource && activeFundQuote && sourceBalances[chosenFundSource.chainId] !== undefined
+			? sourceBalances[chosenFundSource.chainId]! >= activeFundQuote.amount
+			: false
+	);
+	const canFundCross = $derived(
+		!!link &&
+			!!chosenFundSource &&
+			fundingStep === 'idle' &&
+			(fundPending ||
+				(!!activeFundQuote &&
+					fundEnough &&
+					fundAccount !== undefined &&
+					!fundAccountBlocked &&
+					(!fundContractAccount || fundSameAddress)))
+	);
 
 	// Merchant settings
 	let settings = $state({ payTo: '', url: '' });
 	let newOwner = $state('');
 	let acceptHandle = $state('');
+	let checkingDomain = $state(false);
+	let domainCheckMsg = $state('');
 
 	// New product
 	let productForm = $state<ProductDraft>({ key: '', name: '', items: [] });
 	let productAttempted = $state(false);
 	// Every amount is in the token's units (Network.decimals); amounts render only once the network is loaded.
-	const dec = $derived(net?.decimals ?? 6);
 	const formIssues = $derived(productIssues(productForm, dec));
 
 	// Product
@@ -126,7 +211,182 @@
 	onMount(() => {
 		origin = location.origin;
 		netReady = loadNetwork();
+		void (async () => {
+			try {
+				const restored = await reconnectBrowserWallet();
+				if (restored && !link) await linked(restored);
+			} finally {
+				reconnecting = false;
+			}
+		})();
 	});
+
+	$effect(() => {
+		if (link?.kind === 'browser' && link.accounts.length === 0) {
+			disconnect();
+		}
+	});
+
+	$effect(() => {
+		if (view !== 'register' || !net) {
+			handleStatus = 'idle';
+			checkedHandle = '';
+			return;
+		}
+		const n = net;
+		const wanted = reg.handle.trim().toLowerCase();
+		if (!wanted || handleIssue(wanted)) {
+			handleStatus = 'idle';
+			checkedHandle = '';
+			return;
+		}
+		handleStatus = 'checking';
+		let cancelled = false;
+		const timer = setTimeout(() => {
+			findMerchant(n, wanted)
+				.then((found) => {
+					if (cancelled) return;
+					checkedHandle = wanted;
+					handleStatus = found ? 'taken' : 'available';
+				})
+				.catch(() => {
+					if (cancelled) return;
+					checkedHandle = wanted;
+					handleStatus = 'error';
+				});
+		}, 400);
+		return () => {
+			cancelled = true;
+			clearTimeout(timer);
+		};
+	});
+
+	// Scan source chain USDC balances when registering with insufficient Arc balance.
+	$effect(() => {
+		if (view !== 'register' || !net || !me || !regShort || !regSources.length) return;
+		const who = me;
+		const srcs = regSources;
+		void sourceBalanceTick;
+		let cancelled = false;
+		void Promise.allSettled(
+			srcs.map((s) =>
+				balanceOf(s, who).then((b) => {
+					if (!cancelled) sourceBalances = { ...sourceBalances, [s.chainId]: b };
+				})
+			)
+		);
+		return () => {
+			cancelled = true;
+		};
+	});
+
+	$effect(() => {
+		if (fundSourceIdx >= fundedSources.length && fundedSources.length > 0) fundSourceIdx = 0;
+	});
+
+	$effect(() => {
+		if (
+			view !== 'register' ||
+			!regShort ||
+			!fundEndpoint ||
+			!chosenFundSource ||
+			fundTarget === undefined ||
+			fundingStep !== 'idle'
+		)
+			return;
+		const url = fundEndpoint;
+		const s = chosenFundSource;
+		const due = fundTarget;
+		const key = fundKey;
+		fundQuote = undefined;
+		fundQuoteIssue = '';
+		fundPending = !!key && !!rememberedPayment(key);
+		let cancelled = false;
+		quoteCrossing(url, s, due)
+			.then((c) => {
+				if (!cancelled) fundQuote = c;
+			})
+			.catch((e) => {
+				if (!cancelled) fundQuoteIssue = friendly(e);
+			});
+		return () => {
+			cancelled = true;
+		};
+	});
+
+	$effect(() => {
+		const s = chosenFundSource;
+		const n = net;
+		const who = me;
+		fundAccount = undefined;
+		fundSameAddress = false;
+		if (view !== 'register' || !regShort || !s || !n || !who) return;
+		let cancelled = false;
+		accountOn(n, s, who)
+			.then((a) => {
+				if (!cancelled) fundAccount = sameAccount(a);
+			})
+			.catch(() => {});
+		return () => {
+			cancelled = true;
+		};
+	});
+
+	$effect(() => {
+		if (fundingStep !== 'crossing') {
+			fundingSeconds = 0;
+			return;
+		}
+		fundingSeconds = 0;
+		const timer = setInterval(() => {
+			fundingSeconds += 1;
+		}, 1000);
+		return () => clearInterval(timer);
+	});
+
+	function setHash(h: string) {
+		if (typeof history === 'undefined') return;
+		const next = h ? `#${h}` : `${location.pathname}${location.search}`;
+		history.replaceState(history.state, '', next);
+	}
+
+	function goMerchants() {
+		merchant = undefined;
+		detail = undefined;
+		view = 'merchants';
+		error = '';
+		setHash('');
+	}
+
+	function goMerchant() {
+		detail = undefined;
+		view = 'merchant';
+		error = '';
+		if (merchant) setHash(`m/${encodeURIComponent(merchant.record.handle)}`);
+	}
+
+	async function restoreFromHash() {
+		const raw = location.hash.replace(/^#/, '');
+		if (!raw) return;
+		if (raw === 'register') {
+			await startRegister();
+			return;
+		}
+		const parts = raw.split('/');
+		if (parts[0] === 'm' && parts[1]) {
+			const h = decodeURIComponent(parts[1]);
+			const target = merchants.find((m) => m.record.handle === h);
+			if (!target) return;
+			await openMerchant(target);
+			if (parts[2] === 'new-product') {
+				startProduct();
+			} else if (parts[2] === 'p' && parts[3]) {
+				const key = decodeURIComponent(parts[3]);
+				const p = products.find((x) => x.record.key === key);
+				if (p) await openProduct(p);
+			}
+		}
+	}
 
 	async function loadNetwork(): Promise<Network | undefined> {
 		netLoading = true;
@@ -147,11 +407,11 @@
 		if ((await netReady) && me) await refresh();
 	}
 
-	const me = $derived((link?.accounts[0] ?? '') as Address);
 	const handle = $derived(merchant?.record.handle ?? '');
 	const isOwner = $derived(!!merchant && merchant.record.owner.toLowerCase() === me.toLowerCase());
 
 	async function linked(l: WalletLink) {
+		if (l.kind !== 'browser') forgetBrowserWallet();
 		link = l;
 		// A wallet in a window of its own (Vela) is closed between actions: each action opens it again (`wallet()`),
 		// so no finished window is left over the dashboard.
@@ -159,6 +419,10 @@
 		if (!reg.payTo) reg.payTo = l.accounts[0];
 		await netReady;
 		await refresh();
+		if (!hashRestored) {
+			hashRestored = true;
+			await restoreFromHash();
+		}
 	}
 
 	async function useLocalWallet() {
@@ -171,11 +435,14 @@
 	}
 
 	function disconnect() {
+		forgetBrowserWallet();
+		hashRestored = false;
 		link = undefined;
 		merchants = [];
 		merchant = undefined;
 		detail = undefined;
 		view = 'merchants';
+		setHash('');
 	}
 
 	/** Reloads what is on screen after a change. */
@@ -240,10 +507,12 @@
 		merchant = m;
 		settings = { payTo: m.record.payTo, url: m.record.url };
 		newOwner = '';
+		domainCheckMsg = '';
 		detail = undefined;
 		products = [];
 		view = 'merchant';
 		error = '';
+		setHash(`m/${encodeURIComponent(m.record.handle)}`);
 		if (net) products = await loadProducts(net, m.merchantId).catch(() => []);
 	}
 
@@ -254,13 +523,38 @@
 		receipts = [];
 		detail = await loadProduct(net, p.productId);
 		rename = detail.record.name;
+		if (merchant) {
+			setHash(
+				`m/${encodeURIComponent(merchant.record.handle)}/p/${encodeURIComponent(detail.record.key)}`
+			);
+		}
 		receipts = await loadPayments(net, p.productId).catch(() => []);
+	}
+
+	async function refreshBalance() {
+		if (!net || !me || refreshingBalance) return;
+		refreshingBalance = true;
+		try {
+			const n = net;
+			const [f, b] = await Promise.all([
+				fee === undefined ? merchantFee(n).catch(() => undefined) : Promise.resolve(fee),
+				balanceOf(n, me).catch(() => undefined)
+			]);
+			if (f !== undefined) fee = f;
+			if (b !== undefined) balance = b;
+			sourceBalanceTick += 1;
+		} finally {
+			refreshingBalance = false;
+		}
 	}
 
 	async function startRegister() {
 		view = 'register';
 		regAttempted = false;
+		fundSuccess = '';
+		fundingStep = 'idle';
 		error = '';
+		setHash('register');
 		if (!net) return;
 		const n = net;
 		[fee, balance] = await Promise.all([
@@ -269,11 +563,91 @@
 		]);
 	}
 
+	async function fundFromSource() {
+		if (!link || !net || !me || !chosenFundSource || !fundTarget) return;
+		if (!fundPending && !activeFundQuote) return;
+		link.prepare?.();
+		error = '';
+		fundSuccess = '';
+		const l = link;
+		const n = net;
+		const s = chosenFundSource;
+		const who = me;
+		const key = fundKey;
+		const expectedTarget = fundTarget;
+		try {
+			let payment = rememberedPayment(key);
+			if (!payment) {
+				const quoted = activeFundQuote;
+				if (!quoted || fundPending) throw new Error(t('dashboard.feeUnreadable'));
+				fundingStep = 'switching';
+				await ensureChain(l, s);
+				const there = ((await l.request('eth_accounts').catch(() => [])) as string[]).map((a) =>
+					a.toLowerCase()
+				);
+				if (there.length && !there.includes(who.toLowerCase())) {
+					throw new Error(
+						t('checkout.errorOtherAddress', {
+							from: s.name,
+							address: shortAddress(there[0]),
+							symbol: n.symbol,
+							here: n.name
+						})
+					);
+				}
+				if (quoted.url !== fundEndpoint || l.chain !== quoted.accepted.network)
+					throw new Error(t('checkout.errorOrderMismatch'));
+				fundingStep = 'signing';
+				const authorization = authorizationFor(
+					quoted.accepted,
+					who,
+					Math.floor(Date.now() / 1000),
+					randomBytes32()
+				);
+				const signature = await signAuthorization(l, quoted.accepted, authorization);
+				const key1 = await isKeySignature(quoted.accepted, authorization, signature);
+				if (!key1 && !(l.kind === 'vela' || fundAccount === 'same-contract') && !fundSameAddress)
+					throw new Error(t('checkout.errorSmartAccount', { here: n.name, symbol: n.symbol }));
+				payment = {
+					url: quoted.url,
+					header: paymentHeader(quoted.accepted, authorization, signature)
+				};
+				rememberPayment(key, payment);
+				fundPending = true;
+			}
+			fundingStep = 'crossing';
+			await sendFund(payment);
+			forgetPayment(key);
+			fundPending = false;
+			fundingStep = 'idle';
+			l.close?.();
+			await refreshBalance();
+			fundSuccess = t('dashboard.fundCrossArrived', {
+				amount: money(expectedTarget, dec),
+				symbol: n.symbol,
+				network: n.name
+			});
+		} catch (e) {
+			fundingStep = 'idle';
+			l.close?.();
+			if (e instanceof ApiError && e.code !== 'crossing') {
+				forgetPayment(key);
+				fundPending = false;
+			}
+			error = friendly(e);
+			await refreshBalance();
+		}
+	}
+
 	async function register() {
 		if (!link || !net) return;
 		regAttempted = true;
 		reg.handle = reg.handle.trim().toLowerCase();
 		if (regIssues.length) return;
+		const wanted = reg.handle;
+		if (handleStatus === 'taken' && checkedHandle === wanted) {
+			return void (error = t('dashboard.handleTaken', { handle: wanted }));
+		}
 		// A payment the balance cannot cover would only fail in the wallet, after the person signed it.
 		const short = (f: bigint) =>
 			balance !== undefined && balance < f
@@ -284,25 +658,42 @@
 					})
 				: undefined;
 		if (fee !== undefined && short(fee)) return void (error = short(fee)!);
-		wallet();
-		fee ??= await merchantFee(net).catch(() => undefined);
-		if (fee === undefined) {
-			link.close?.();
-			return void (error = t('dashboard.feeUnreadable'));
-		}
-		if (short(fee)) {
-			link.close?.();
-			return void (error = short(fee)!);
-		}
-		const amount = fee;
 		const n = net;
-		const wanted = reg.handle;
-		try {
-			if (await findMerchant(n, wanted))
-				return void (error = t('dashboard.handleTaken', { handle: wanted }));
-		} catch (e) {
-			return void (error = friendly(e));
+		const precheck = async (): Promise<boolean> => {
+			fee ??= await merchantFee(n).catch(() => undefined);
+			if (fee === undefined) {
+				error = t('dashboard.feeUnreadable');
+				return false;
+			}
+			if (short(fee)) {
+				error = short(fee)!;
+				return false;
+			}
+			try {
+				if (await findMerchant(n, wanted)) {
+					checkedHandle = wanted;
+					handleStatus = 'taken';
+					error = t('dashboard.handleTaken', { handle: wanted });
+					return false;
+				}
+			} catch (e) {
+				error = friendly(e);
+				return false;
+			}
+			return true;
+		};
+		// Vela windows must open synchronously in the click; if prechecks fail after opening, close Vela immediately.
+		if (link.kind === 'vela') {
+			wallet();
+			if (!(await precheck())) {
+				link.close?.();
+				return;
+			}
+		} else {
+			if (!(await precheck())) return;
+			wallet();
 		}
+		const amount = fee!;
 		const ok = await run(t('dashboard.busyRegistering', { handle: wanted }), () =>
 			approveAndSend(
 				link!,
@@ -316,7 +707,7 @@
 			const created = merchants.find((m) => m.merchantId === merchantIdOf(wanted));
 			reg = { handle: '', url: '', payTo: me };
 			if (created) await openMerchant(created);
-			else view = 'merchants';
+			else goMerchants();
 		}
 	}
 
@@ -324,10 +715,53 @@
 		if (!merchant) return;
 		const issue = payToIssue(settings.payTo, notWallets) ?? urlIssue(settings.url.trim(), LOCAL);
 		if (issue) return void (error = issue);
+		domainCheckMsg = '';
 		wallet();
 		await run(t('dashboard.busySavingSettings'), () =>
 			tx(setMerchantData(merchant!.merchantId, settings.payTo as Address, settings.url.trim()))
 		);
+	}
+
+	async function checkDomain() {
+		if (!merchant || !net || checkingDomain) return;
+		if (!domain) {
+			domainCheckMsg = t('dashboard.domainCheckNeedWebsite');
+			return;
+		}
+		const siteOrigin =
+			LOCAL && merchant.record.url.startsWith('http://')
+				? new URL(merchant.record.url).origin
+				: `https://${domain}`;
+		checkingDomain = true;
+		domainCheckMsg = '';
+		try {
+			const res = await siteDeclaration(siteOrigin, handle, { refresh: true });
+			if (res.verified) {
+				const verified = {
+					domain: res.domain ?? domain,
+					logo: `${API}/v1/merchants/${encodeURIComponent(handle)}/logo?v=${Date.now()}`
+				};
+				merchant = { ...merchant, verified };
+				merchants = merchants.map((m) =>
+					m.merchantId === merchant!.merchantId ? { ...m, verified } : m
+				);
+				void refresh();
+				return;
+			}
+			const manifestUrl = `${siteOrigin}/.well-known/sub3.json`;
+			const reasonMap: Record<string, string> = {
+				manifest_unreachable: t('dashboard.domainCheckManifestUnreachable', { url: manifestUrl }),
+				manifest_invalid: t('dashboard.domainCheckManifestInvalid', { handle }),
+				logo_unreachable: t('dashboard.domainCheckLogoUnreachable'),
+				logo_invalid_type: t('dashboard.domainCheckLogoInvalidType'),
+				timeout: t('dashboard.domainCheckTimeout')
+			};
+			domainCheckMsg = (res.reason && reasonMap[res.reason]) || t('dashboard.domainCheckFailed');
+		} catch (e) {
+			domainCheckMsg = friendly(e);
+		} finally {
+			checkingDomain = false;
+		}
 	}
 
 	async function startTransfer(to: string) {
@@ -344,14 +778,32 @@
 	}
 
 	async function accept() {
-		if (!net) return;
+		if (!net || !link) return;
 		const wanted = acceptHandle.trim().toLowerCase().replace(/^@/, '');
 		if (!wanted) return;
-		wallet();
-		const record = await findMerchant(net, wanted).catch(() => null);
-		if (!record) return void (error = t('dashboard.handleNotRegistered', { handle: wanted }));
-		if (record.pendingOwner.toLowerCase() !== me.toLowerCase())
-			return void (error = t('dashboard.noPendingTransfer', { handle: wanted }));
+		const n = net;
+		const precheck = async (): Promise<boolean> => {
+			const record = await findMerchant(n, wanted).catch(() => null);
+			if (!record) {
+				error = t('dashboard.handleNotRegistered', { handle: wanted });
+				return false;
+			}
+			if (record.pendingOwner.toLowerCase() !== me.toLowerCase()) {
+				error = t('dashboard.noPendingTransfer', { handle: wanted });
+				return false;
+			}
+			return true;
+		};
+		if (link.kind === 'vela') {
+			wallet();
+			if (!(await precheck())) {
+				link.close?.();
+				return;
+			}
+		} else {
+			if (!(await precheck())) return;
+			wallet();
+		}
 		if (
 			await run(t('dashboard.busyAccepting', { handle: wanted }), () =>
 				tx(acceptMerchantData(merchantIdOf(wanted)))
@@ -369,6 +821,7 @@
 		productAttempted = false;
 		error = '';
 		view = 'new-product';
+		if (merchant) setHash(`m/${encodeURIComponent(merchant.record.handle)}/new-product`);
 	}
 
 	async function createProduct() {
@@ -390,7 +843,7 @@
 		if (ok) {
 			const created = products.find((p) => p.record.key === key);
 			if (created) await openProduct(created);
-			else view = 'merchant';
+			else goMerchant();
 		}
 	}
 
@@ -528,7 +981,12 @@
 		{#if link}
 			<div class="row account">
 				{#if link.kind === 'local'}<span class="pill">{t('dashboard.localWalletPill')}</span>{/if}
-				<span class="pill mono">{shortAddress(me)}</span>
+				<button
+					type="button"
+					class="pill mono copy-pill"
+					onclick={() => copy(me, 'header-addr')}
+					title={me}>{copied === 'header-addr' ? t('dashboard.copied') : shortAddress(me)}</button
+				>
 				{#if LOCAL_ANVIL && import.meta.env.DEV && link.kind !== 'local'}<button
 						class="ghost small"
 						onclick={useLocalWallet}
@@ -549,7 +1007,15 @@
 		</div>
 	{/if}
 
-	{#if !link}
+	{#if !link && reconnecting}
+		<div class="connect" role="status" aria-label={t('dashboard.networkLoading')}>
+			<div class="skeleton" style="height:36px;width:45%"></div>
+			<div class="skeleton" style="height:18px;width:75%;margin-top:12px"></div>
+			<div class="card raised" style="margin-top:20px">
+				<div class="skeleton" style="height:120px"></div>
+			</div>
+		</div>
+	{:else if !link}
 		<div class="connect">
 			<h1>{t('dashboard.connectTitle')}</h1>
 			<p class="muted">{t('dashboard.connectIntro')}</p>
@@ -577,9 +1043,16 @@
 					<!-- eslint-disable-next-line svelte/no-at-html-tags -- our own message; parameters are escaped (rich) -->
 					{@html rich('dashboard.noMerchantText', { fee: registrationFee })}
 				</p>
-				<button class="primary" onclick={startRegister} disabled={!net}
-					>{t('dashboard.registerButton')}</button
-				>
+				<div class="empty-actions">
+					<button class="primary" onclick={startRegister} disabled={!net}
+						>{t('dashboard.registerButton')}</button
+					>
+					{#if ENVIRONMENT === 'production'}
+						<a class="empty-sandbox" href={sandboxDashboard} rel="external"
+							>{t('dashboard.emptyTrySandbox')}</a
+						>
+					{/if}
+				</div>
 			</div>
 		{/if}
 		<div class="grid">
@@ -628,9 +1101,10 @@
 			</div>
 		</details>
 	{:else if view === 'register' && net}
-		<button class="back" onclick={() => (view = 'merchants')}
-			>{t('dashboard.backToMerchants')}</button
-		>
+		{@const wantedHandle = reg.handle.trim().toLowerCase()}
+		{@const handleKnownTaken = handleStatus === 'taken' && checkedHandle === wantedHandle}
+		{@const regBalanceShort = fee !== undefined && balance !== undefined && balance < fee}
+		<button class="back" onclick={goMerchants}>{t('dashboard.backToMerchants')}</button>
 		<div class="card stack register">
 			<h2>{t('dashboard.registerTitle')}</h2>
 			<div>
@@ -645,6 +1119,19 @@
 						oninput={() => (reg.handle = reg.handle.toLowerCase())}
 					/>
 				</div>
+				{#if handleStatus === 'checking'}
+					<p class="small muted handle-status" role="status">
+						{t('dashboard.handleChecking')}
+					</p>
+				{:else if handleStatus === 'available' && checkedHandle === wantedHandle}
+					<p class="small good handle-status" role="status">
+						{t('dashboard.handleAvailable', { handle: wantedHandle })}
+					</p>
+				{:else if handleKnownTaken}
+					<p class="small bad handle-status" role="alert">
+						{t('dashboard.handleTakenInline', { handle: wantedHandle })}
+					</p>
+				{/if}
 				<p class="small muted">
 					<!-- eslint-disable-next-line svelte/no-at-html-tags -- our own message; parameters are escaped (rich) -->
 					{@html rich('dashboard.handleHelp', { product: `${reg.handle || 'acme'}/app` })}
@@ -669,35 +1156,167 @@
 					})}</strong
 				>
 			</div>
+			{#if fundSuccess}
+				<p class="small good fund-arrived" role="status">{fundSuccess}</p>
+			{/if}
 			{#if balance !== undefined}
-				<p
-					class="small"
-					class:warn={fee !== undefined && balance < fee}
-					class:muted={fee === undefined || balance >= fee}
-				>
-					{t(
-						fee !== undefined && balance < fee
-							? 'dashboard.balanceLineShort'
-							: 'dashboard.balanceLine',
-						{ balance: tokens(balance), symbol: net.symbol }
-					)}
-				</p>
+				{#if regBalanceShort && fee !== undefined}
+					<div class="fund-box" role="status">
+						<p class="small warn">
+							{t('dashboard.balanceLineShort', {
+								balance: tokens(balance),
+								symbol: net.symbol
+							})}
+						</p>
+						{#if fundedSources.length && chosenFundSource && fundTarget !== undefined}
+							<div class="fund-cross">
+								<strong>{t('dashboard.fundCrossTitle', { network: net.name })}</strong>
+								<p class="small muted">
+									{t('dashboard.fundCrossDesc', {
+										receive: money(fundTarget, dec),
+										fee: money(fee, dec),
+										gas: money(10n ** BigInt(dec), dec),
+										symbol: net.symbol,
+										network: net.name
+									})}
+								</p>
+								{#if fundedSources.length > 1}
+									<div class="row fund-sources" role="radiogroup">
+										{#each fundedSources as src, i (src.chainId)}
+											<button
+												type="button"
+												role="radio"
+												aria-checked={i === fundSourceIdx}
+												class="small"
+												class:selected={i === fundSourceIdx}
+												disabled={fundingStep !== 'idle'}
+												onclick={() => (fundSourceIdx = i)}
+											>
+												{src.name} ({tokens(sourceBalances[src.chainId] ?? 0n)})
+											</button>
+										{/each}
+									</div>
+								{/if}
+								{#if !fundPending && fundQuoteIssue}
+									<p class="small warn">{fundQuoteIssue}</p>
+								{/if}
+								{#if !fundPending && fundAccountBlocked}
+									<p class="small warn">
+										{t('dashboard.fundCrossSmartBlocked', {
+											here: net.name,
+											from: chosenFundSource.name,
+											symbol: net.symbol
+										})}
+									</p>
+								{:else if !fundPending && fundContractAccount && fundAccount !== undefined}
+									<label class="ack small">
+										<input type="checkbox" bind:checked={fundSameAddress} />
+										{t('checkout.sameAddressAck', { network: net.name })}
+									</label>
+								{/if}
+								{#if fundingStep === 'idle'}
+									<button
+										type="button"
+										class="primary small"
+										onclick={fundFromSource}
+										disabled={!canFundCross}
+									>
+										{#if fundPending}
+											{t('dashboard.fundCrossCheck')}
+										{:else if activeFundQuote}
+											{t('dashboard.fundCrossButton', {
+												pay: money(activeFundQuote.amount, dec),
+												from: chosenFundSource.name,
+												symbol: chosenFundSource.symbol
+											})}
+										{:else}
+											{t('dashboard.fundCrossQuoting', { from: chosenFundSource.name })}
+										{/if}
+									</button>
+								{:else}
+									<p class="small muted fund-progress" role="status">
+										{fundingStep === 'switching'
+											? t('checkout.hintSwitching')
+											: fundingStep === 'signing'
+												? t('dashboard.fundCrossSigning', { from: chosenFundSource.name })
+												: t('dashboard.fundCrossCrossing', {
+														from: chosenFundSource.name,
+														to: net.name,
+														count: fundingSeconds
+													})}
+									</p>
+								{/if}
+							</div>
+						{:else}
+							<p class="small muted">
+								{#if net.testnet}
+									<!-- eslint-disable-next-line svelte/no-at-html-tags -- our own message; parameters are escaped (rich) -->
+									{@html rich('dashboard.fundTestnet', {
+										symbol: net.symbol,
+										network: net.name,
+										url: FAUCET
+									})}
+								{:else}
+									<!-- eslint-disable-next-line svelte/no-at-html-tags -- our own message; parameters are escaped (rich) -->
+									{@html rich('dashboard.fundMainnet', {
+										fee: money(fee, dec),
+										symbol: net.symbol,
+										network: net.name,
+										url: sandboxDashboard
+									})}
+								{/if}
+							</p>
+						{/if}
+						<div class="row fund-actions">
+							<button type="button" class="ghost small" onclick={() => copy(me, 'addr')}>
+								{copied === 'addr'
+									? t('dashboard.copiedAddress')
+									: t('dashboard.copyAddress', { address: shortAddress(me) })}
+							</button>
+							<button
+								type="button"
+								class="ghost small"
+								onclick={refreshBalance}
+								disabled={refreshingBalance}
+							>
+								{refreshingBalance
+									? t('dashboard.refreshingBalance')
+									: t('dashboard.refreshBalance')}
+							</button>
+						</div>
+					</div>
+				{:else}
+					<div class="row between balance-row">
+						<p class="small muted">
+							{t('dashboard.balanceLine', { balance: tokens(balance), symbol: net.symbol })}
+						</p>
+						<button
+							type="button"
+							class="linklike small"
+							onclick={refreshBalance}
+							disabled={refreshingBalance}
+						>
+							{refreshingBalance ? t('dashboard.refreshingBalance') : t('dashboard.refreshBalance')}
+						</button>
+					</div>
+				{/if}
 			{/if}
 			{#if regAttempted && regIssues.length}
 				<ul class="issues" role="alert">
 					{#each regIssues as issue (issue)}<li>{issue}</li>{/each}
 				</ul>
 			{/if}
-			<button class="primary" onclick={register} disabled={!!busy}
+			<button
+				class="primary"
+				onclick={register}
+				disabled={!!busy || handleKnownTaken || regBalanceShort}
 				>{fee === undefined
 					? t('dashboard.payAndRegisterNoFee')
 					: t('dashboard.payAndRegister', { fee: money(fee, dec) })}</button
 			>
 		</div>
 	{:else if view === 'merchant' && merchant}
-		<button class="back" onclick={() => (view = 'merchants')}
-			>{t('dashboard.backToMerchants')}</button
-		>
+		<button class="back" onclick={goMerchants}>{t('dashboard.backToMerchants')}</button>
 		<div class="card stack">
 			<div class="row between">
 				<h2>@{handle}</h2>
@@ -775,6 +1394,14 @@
 					<!-- eslint-disable-next-line svelte/no-at-html-tags -- our own message; parameters are escaped (rich) -->
 					{@html rich('dashboard.domainUnverifiedNote', { handle })}
 				</p>
+				<div class="row domain-actions">
+					<button class="small" onclick={checkDomain} disabled={checkingDomain}>
+						{checkingDomain ? t('dashboard.domainChecking') : t('dashboard.domainCheckButton')}
+					</button>
+				</div>
+				{#if domainCheckMsg}
+					<p class="small warn domain-msg" role="status">{domainCheckMsg}</p>
+				{/if}
 				<details class="setup-details">
 					<summary class="small muted">/.well-known/sub3.json</summary>
 					<ol class="small steps">
@@ -856,7 +1483,7 @@
 			</div>
 		</details>
 	{:else if view === 'new-product' && merchant}
-		<button class="back" onclick={() => (view = 'merchant')}>← @{handle}</button>
+		<button class="back" onclick={goMerchant}>← @{handle}</button>
 		<div class="card stack">
 			<h2>{t('dashboard.newProductTitle')}</h2>
 			<div class="two">
@@ -944,12 +1571,12 @@
 			<button class="primary" onclick={createProduct} disabled={!!busy}
 				>{t('dashboard.createProduct')}</button
 			>
-			<button class="ghost" onclick={() => (view = 'merchant')} disabled={!!busy}
+			<button class="ghost" onclick={goMerchant} disabled={!!busy}
 				>{t('dashboard.cancelProduct')}</button
 			>
 		</div>
 	{:else if view === 'product' && detail && merchant}
-		<button class="back" onclick={() => (view = 'merchant')}>← @{handle}</button>
+		<button class="back" onclick={goMerchant}>← @{handle}</button>
 		<div class="card stack">
 			<h2>{detail.record.name || detail.record.key}</h2>
 			<div class="small">
@@ -1056,6 +1683,13 @@
 										>{copied === item.key
 											? t('dashboard.copied')
 											: t('dashboard.checkoutLink')}</button
+									>
+									<!-- eslint-disable-next-line svelte/no-navigation-without-resolve -- checkoutLink() starts with resolve('/checkout') -->
+									<a
+										class="button small preview-checkout"
+										href={checkoutLink(item.key)}
+										target="_blank"
+										rel="external noreferrer">{t('dashboard.previewCheckout')} ↗</a
 									>
 								</td>
 							</tr>
@@ -1238,6 +1872,121 @@
 	.empty {
 		text-align: center;
 		padding: 40px 24px;
+	}
+	.empty-actions {
+		display: flex;
+		flex-wrap: wrap;
+		justify-content: center;
+		align-items: center;
+		gap: 10px;
+		margin-top: 16px;
+	}
+	.empty-sandbox {
+		display: inline-flex;
+		align-items: center;
+		height: 38px;
+		padding: 0 14px;
+		border: 1px solid var(--line-strong);
+		border-radius: 10px;
+		background: var(--surface);
+		font-size: 0.9rem;
+		font-weight: 500;
+		text-decoration: none;
+	}
+	.empty-sandbox:hover {
+		background: var(--surface-2);
+	}
+	.copy-pill {
+		cursor: pointer;
+	}
+	.copy-pill:hover {
+		border-color: var(--line-strong);
+	}
+	.handle-status {
+		margin: 6px 0 2px;
+	}
+	.fund-box {
+		display: grid;
+		gap: 8px;
+		padding: 12px 14px;
+		border: 1px solid color-mix(in srgb, var(--warn) 35%, var(--line));
+		border-radius: 12px;
+		background: color-mix(in srgb, var(--warn) 6%, var(--surface));
+	}
+	.fund-box p {
+		margin: 0;
+	}
+	.fund-box :global(a) {
+		color: var(--text);
+	}
+	.fund-actions {
+		gap: 6px;
+		flex-wrap: wrap;
+	}
+	.fund-actions button {
+		height: 28px;
+		padding: 0 10px;
+		font-size: 12px;
+	}
+	.fund-cross {
+		display: grid;
+		gap: 8px;
+		padding: 10px 12px;
+		border-radius: 10px;
+		background: var(--surface);
+		border: 1px solid var(--line);
+	}
+	.fund-sources {
+		gap: 6px;
+		flex-wrap: wrap;
+	}
+	.fund-sources button {
+		height: 28px;
+		padding: 0 10px;
+		font-size: 12px;
+		font-variant-numeric: tabular-nums;
+	}
+	.fund-sources button.selected {
+		border-color: var(--selected);
+		background: var(--surface-2);
+		font-weight: 600;
+	}
+	.fund-progress,
+	.fund-arrived {
+		margin: 0;
+		font-variant-numeric: tabular-nums;
+	}
+	.ack {
+		display: inline-flex;
+		align-items: center;
+		gap: 6px;
+		cursor: pointer;
+	}
+	.ack input {
+		width: 15px;
+		height: 15px;
+		margin: 0;
+	}
+	.preview-checkout {
+		display: inline-flex;
+		align-items: center;
+		height: 30px;
+		padding: 0 10px;
+		white-space: nowrap;
+		text-decoration: none;
+	}
+	.balance-row {
+		align-items: center;
+		gap: 8px;
+	}
+	.balance-row p {
+		margin: 0;
+	}
+	.domain-actions {
+		gap: 8px;
+	}
+	.domain-msg {
+		margin: 0;
 	}
 	.grid {
 		display: grid;

@@ -124,5 +124,17 @@
 	"assetOnNote": "As assetOn, with {note} (noExtraFee or crossingFee) after ' · '. ~36 characters.",
 	"details": "Small grey toggle button beside 'Total' that expands or collapses the fee breakdown panel. Keep within ~14 characters.",
 	"changeNetwork": "Compact action label on the right of the collapsed payment network row to open the network picker. One short word, keep within ~12 characters.",
-	"tokenContract": "Row label inside the expanded fee breakdown linking to the token contract on the block explorer. {symbol} is USDC. Keep within ~20 characters."
+	"tokenContract": "Row label inside the expanded fee breakdown linking to the token contract on the block explorer. {symbol} is USDC. Keep within ~20 characters.",
+	"switchToFunded": "Prominent button inside the insufficient-balance alert allowing one-click switch to another network that already holds enough balance. {network} is the chain name (e.g. Base), {balance} is a formatted number, {symbol} is USDC.",
+	"copyAddress": "Small button in the insufficient-balance alert copying the connected wallet address so the user can deposit funds without losing checkout state. {address} is a shortened address.",
+	"copiedAddress": "Replaces copyAddress briefly after copying.",
+	"refreshBalance": "Small button in the insufficient-balance alert reloading balances across all networks in place.",
+	"refreshingBalance": "Label on refreshBalance while refreshing.",
+	"crossingReassure": "Calm reassurance line during cross-chain settlement (first 30 seconds). {count} is elapsed seconds.",
+	"crossingStillWorking": "Calm reassurance line during cross-chain settlement after 30 seconds. {count} is elapsed seconds.",
+	"payLoading": "Disabled primary pay button label while reading the user current membership/access status after wallet connection.",
+	"payQuoting": "Disabled primary pay button label while fetching a live cross-chain transfer quote.",
+	"payCheckingBalance": "Disabled primary pay button label while checking the connected wallet USDC balance.",
+	"viewPurchases": "Primary CTA button on direct-mode checkout success screen linking to /account for this product.",
+	"visitMerchant": "Secondary CTA button on direct-mode checkout success screen linking out to the merchant website {host}."
 }

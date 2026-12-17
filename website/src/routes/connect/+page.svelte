@@ -6,6 +6,7 @@
 	import type { Bridge, SessionView } from '#lib/bridge/sessions.ts';
 	import { currentChain } from '#lib/bridge/injected.ts';
 	import Logo from '#lib/components/Logo.svelte';
+	import LanguageMenu from '#lib/components/LanguageMenu.svelte';
 	import OpenInWallet from '#lib/components/OpenInWallet.svelte';
 	import { locale, rich, t, type Key } from '#lib/i18n/index.ts';
 
@@ -138,7 +139,10 @@
 			<OpenInWallet url={copyLink} compact />
 		</div>
 	{:else if !discovered}
-		<p class="muted">{t('connect.lookingForWallet')}</p>
+		<div class="card stack">
+			<p class="muted small">{t('connect.lookingForWallet')}</p>
+			<div class="skeleton" style="height:56px"></div>
+		</div>
 	{:else if providers.length === 0}
 		<div class="card stack">
 			<OpenInWallet url={copyLink} onretry={detectWallets} />
@@ -211,7 +215,7 @@
 		{#if activity.length}
 			<div class="card stack">
 				<h3>{t('connect.recentTitle')}</h3>
-				{#each activity as a (a.at + a.method)}
+				{#each activity as a, i (`${a.at}-${a.method}-${i}`)}
 					<div class="small">
 						<span class="mono">{time(a.at)}</span>
 						{bridgeModule?.describe(a.method) ?? a.method} —
@@ -223,6 +227,7 @@
 	{/if}
 
 	{#if error}<p class="error">{error}</p>{/if}
+	<div class="lang-foot"><LanguageMenu align="center" /></div>
 </main>
 
 <style>
@@ -247,5 +252,12 @@
 	main :global(em) {
 		font-style: normal;
 		color: var(--text);
+	}
+	.lang-foot {
+		display: flex;
+		justify-content: center;
+		margin-top: 8px;
+		font-size: 12px;
+		opacity: 0.85;
 	}
 </style>

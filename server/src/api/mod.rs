@@ -78,7 +78,9 @@ async fn limit(req: &Request, env: &Scope<'_>, path: &str) -> Option<Response> {
     } else if path.starts_with("/v1/x402/") {
         // A settlement costs the relayer gas.
         "LIMIT_PAY"
-    } else if path.starts_with("/v1/auth/") {
+    } else if path.starts_with("/v1/auth/")
+        || (path == "/v1/sites" && req.url().ok().is_some_and(|u| query(&u, "refresh").as_deref() == Some("1")))
+    {
         "LIMIT_AUTH"
     } else {
         "LIMIT_READ"
@@ -130,6 +132,7 @@ async fn route(mut req: Request, env: &Scope<'_>, path: &str) -> Result<Response
         (Method::Get, ["v1", "orders"]) => orders(env, &url).await,
         (Method::Get, ["v1", "orders", payer, order_id]) => order(env, payer, order_id).await,
         (Method::Get, ["v1", "quote"]) => cached(&key, PRODUCT_CACHE_SECONDS, || quote(env, &url)).await,
+        (Method::Get, ["v1", "x402", "fund"]) => purchase::fund(&req, env, &url).await,
         (Method::Get, ["v1", "x402", handle, product_key, item]) => {
             purchase::purchase(&req, env, &url, handle, product_key, item).await
         }
@@ -351,22 +354,26 @@ fn site_query(env: &Scope<'_>, url: &Url) -> Result<(String, String), ApiError> 
 /// a site cannot claim another's; a site can claim any merchant, but payments still go to that merchant on chain.
 async fn site_declaration(env: &Scope<'_>, url: &Url, api: &str) -> Result<Response, ApiError> {
     let (origin, handle) = site_query(env, url)?;
-    let verified = verification(&handle, &origin, false, is_local(env)).await;
-    let logo = verified.as_ref().map(|_| {
+    let refresh = query(url, "refresh").as_deref() == Some("1");
+    let check = verification_check(&handle, &origin, false, is_local(env), refresh).await;
+    let verified = check.as_ref().ok();
+    let reason = check.as_ref().err().map(|r| r.code());
+    let logo = verified.map(|_| {
         let mut logo = Url::parse(&format!("{api}/v1/sites/logo")).expect("api origin");
         logo.query_pairs_mut().append_pair("origin", &origin).append_pair("merchant", &handle);
         logo.to_string()
     });
-    Ok(json_response(
-        &json!({
-            "origin": origin,
-            "merchant": handle,
-            "verified": verified.is_some(),
-            "domain": verified.as_ref().map(|v| v.domain.clone()),
-            "logo": logo,
-        }),
-        200,
-    ))
+    let mut body = json!({
+        "origin": origin,
+        "merchant": handle,
+        "verified": verified.is_some(),
+        "domain": verified.map(|v| v.domain.clone()),
+        "logo": logo,
+    });
+    if refresh && let Some(obj) = body.as_object_mut() {
+        obj.insert("reason".into(), json!(reason));
+    }
+    if refresh { no_store(&body) } else { Ok(json_response(&body, 200)) }
 }
 
 /// `GET /v1/sites/logo?origin=…&merchant=…`: that site's logo, when the site declares itself the merchant's.
@@ -1006,32 +1013,69 @@ struct Verified {
     logo: Vec<u8>,
 }
 
+/// Why a domain verification check failed, when reported to the merchant checking live.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum VerifyFailure {
+    ManifestUnreachable,
+    ManifestInvalid,
+    LogoUnreachable,
+    LogoInvalidType,
+    Timeout,
+}
+
+impl VerifyFailure {
+    fn code(self) -> &'static str {
+        match self {
+            Self::ManifestUnreachable => "manifest_unreachable",
+            Self::ManifestInvalid => "manifest_invalid",
+            Self::LogoUnreachable => "logo_unreachable",
+            Self::LogoInvalidType => "logo_invalid_type",
+            Self::Timeout => "timeout",
+        }
+    }
+}
+
 /// Whether `url`'s domain vouches for `handle`. The result is kept in Cloudflare's cache (VERIFICATION_CACHE_SECONDS
-/// when passed, FAILED_VERIFICATION_CACHE_SECONDS when failed), keyed by handle and url so that a changed url is checked again at once. The cache
-/// entry carries the logo, which the logo endpoint serves. Never fails: any problem means "not verified".
+/// when passed, FAILED_VERIFICATION_CACHE_SECONDS when failed), keyed by handle and normalized origin so that a
+/// changed url or live `/v1/sites?refresh=1` check shares the entry. Never fails: any problem means "not verified".
 async fn verification(handle: &str, url: &str, with_logo: bool, local: bool) -> Option<Verified> {
-    let (site, domain) = logic::verification_site(url, local)?;
+    verification_check(handle, url, with_logo, local, false).await.ok()
+}
+
+async fn verification_check(
+    handle: &str,
+    url: &str,
+    with_logo: bool,
+    local: bool,
+    fresh: bool,
+) -> Result<Verified, VerifyFailure> {
+    let (site, domain) = logic::verification_site(url, local).ok_or(VerifyFailure::ManifestInvalid)?;
+    let canonical = site.origin().ascii_serialization();
     let key =
-        format!("https://cache.sub3.internal/v1/verification/{handle}/{}", alloy_primitives::keccak256(url.as_bytes()));
+        format!("https://cache.sub3.internal/v1/verification/{handle}/{}", alloy_primitives::keccak256(canonical.as_bytes()));
     let cache = Cache::default();
-    if let Ok(Some(mut hit)) = cache.get(&key, false).await {
+    if !fresh && let Ok(Some(mut hit)) = cache.get(&key, false).await {
         let header = |name: &str| hit.headers().get(name).ok().flatten();
         if header("X-Sub3-Verified").as_deref() != Some("1") {
-            return None;
+            return Err(VerifyFailure::ManifestUnreachable);
         }
-        let domain = header("X-Sub3-Domain")?;
-        let content_type = header("Content-Type")?;
-        let logo = if with_logo { hit.bytes().await.ok()? } else { Vec::new() };
-        return Some(Verified { domain, content_type, logo });
+        let domain = header("X-Sub3-Domain").ok_or(VerifyFailure::ManifestInvalid)?;
+        let content_type = header("Content-Type").ok_or(VerifyFailure::LogoInvalidType)?;
+        let logo = if with_logo {
+            hit.bytes().await.map_err(|_| VerifyFailure::LogoUnreachable)?
+        } else {
+            Vec::new()
+        };
+        return Ok(Verified { domain, content_type, logo });
     }
 
-    let attempt = std::pin::pin!(verify_domain(handle, &site, &domain));
+    let attempt = std::pin::pin!(verify_domain_detailed(handle, &site, &domain));
     let timeout = std::pin::pin!(chains::sleep_ms(VERIFICATION_TIMEOUT_MS));
     let result = match select(attempt, timeout).await {
         Either::Left((result, _)) => result,
-        Either::Right(_) => None,
+        Either::Right(_) => Err(VerifyFailure::Timeout),
     };
-    if let Some(entry) = verification_entry(result.as_ref()) {
+    if let Some(entry) = verification_entry(result.as_ref().ok()) {
         let _ = cache.put(&key, entry).await;
     }
     result.map(|v| Verified { logo: if with_logo { v.logo } else { Vec::new() }, ..v })
@@ -1059,13 +1103,15 @@ fn verification_entry(result: Option<&Verified>) -> Option<Response> {
 }
 
 /// Reads `<site>/.well-known/sub3.json` and the logo it names, and checks both.
-async fn verify_domain(handle: &str, site: &Url, domain: &str) -> Option<Verified> {
-    let manifest_url = site.join("/.well-known/sub3.json").ok()?;
-    let (_, manifest) = fetch_limited(manifest_url.as_str(), logic::MAX_MANIFEST_BYTES).await?;
-    let logo_url = logic::check_manifest(handle, site, &manifest)?;
-    let (content_type, logo) = fetch_limited(logo_url.as_str(), logic::MAX_LOGO_BYTES).await?;
-    let content_type = logic::image_type(&content_type)?;
-    Some(Verified { domain: domain.to_string(), content_type: content_type.to_string(), logo })
+async fn verify_domain_detailed(handle: &str, site: &Url, domain: &str) -> Result<Verified, VerifyFailure> {
+    let manifest_url = site.join("/.well-known/sub3.json").map_err(|_| VerifyFailure::ManifestInvalid)?;
+    let (_, manifest) =
+        fetch_limited(manifest_url.as_str(), logic::MAX_MANIFEST_BYTES).await.ok_or(VerifyFailure::ManifestUnreachable)?;
+    let logo_url = logic::check_manifest(handle, site, &manifest).ok_or(VerifyFailure::ManifestInvalid)?;
+    let (content_type, logo) =
+        fetch_limited(logo_url.as_str(), logic::MAX_LOGO_BYTES).await.ok_or(VerifyFailure::LogoUnreachable)?;
+    let content_type = logic::image_type(&content_type).ok_or(VerifyFailure::LogoInvalidType)?;
+    Ok(Verified { domain: domain.to_string(), content_type: content_type.to_string(), logo })
 }
 
 /// GETs `url`; its Content-Type and body, if it answered 200 with at most `max` bytes.

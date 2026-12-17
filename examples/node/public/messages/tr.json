@@ -5,17 +5,11 @@
 	"page.signOut": "Çıkış yap",
 	"page.loading": "Yükleniyor…",
 	"page.language": "Dil",
-
 	"suggest.text": "Bu sayfa Türkçe olarak da mevcut.",
 	"suggest.action": "Türkçe görüntüle",
 	"suggest.dismiss": "Hayır, teşekkürler",
-
 	"intro.title": "sub3 ile ödeme alan küçük bir uygulama",
 	"intro.lead": "Uygulamayı bir müşteri gibi kullanın ve her adımın arkasındaki kodu görün.",
-	"intro.skipSteps": "Adımları atla",
-	"intro.everything": "Her şey bir arada.",
-	"intro.guidedTour": "Adım adım ilerle",
-
 	"setup.needsSandbox": "Sandbox: test USDC’sini <a>faucet</a> üzerinden ücretsiz alabilirsiniz. Demo yaklaşık iki dakika sürer.",
 	"setup.fundsSandbox": "Arc Testnet’te test USDC’si <a>faucet</a> üzerinden ücretsiz alınır.",
 	"setup.needsMainnet": "Ana ağ: ödemeler gerçek USDC ile yapılır.",
@@ -23,30 +17,19 @@
 	"setup.fundsMainnet": "Burada gerçek USDC kullanılır.",
 	"setup.fundsSwitch": "<a>Sandbox’a geçin</a>.",
 	"setup.needsLocal": "Yerel sub3 ortamı.",
-
 	"network.production": "Ana ağ",
 	"network.sandbox": "Sandbox",
 	"network.local": "Yerel",
-
-	"step.userSees": "Kullanıcınızın gördüğü",
-	"step.codeDoes": "Kodunuzun yaptığı",
 	"step.showCode": "Kodu göster",
 	"step.opens": "Açılan sayfa",
 	"step.serverAsks": "Sunucunuzun gönderdiği istek",
 	"step.inBrowser": "Tarayıcıda, <code>public/app.js</code>",
-	"step.sr": "Adım {step} (toplam 5):",
-	"step.srDone": "Adım {step} (toplam 5), tamamlandı:",
-
-	"step1.title": "Cüzdanla giriş yap",
 	"step1.button": "Cüzdanla giriş yap",
 	"step1.signedInAs": "{address} ile giriş yapıldı",
 	"step1.yourWallet": "cüzdanınız",
 	"step1.dev": "Kullanıcı cüzdanıyla bir mesaj imzalar. sub3 bir JWT döndürür, sunucunuz da bunu doğrular. Parola gerekmez.",
 	"step1.popup": "sub3’ü açılır pencerede aç",
 	"step1.serverCaption": "Sunucuda, <code>sub3.mjs</code>: token’ın subject alanı kullanıcının adresidir",
-
-	"step2.title": "Uygulamanın hakkınızda bildiklerini görün",
-	"step2.account": "Hesabınız",
 	"step2.refresh": "Yenile",
 	"step2.tryAgain": "Tekrar dene",
 	"step2.dev": "Kullanıcı başına tek bir soru. Kullanım hakkını ve kredileri sub3 değil, bu uygulamanın kendisi sayar.",
@@ -54,8 +37,6 @@
 	"step2.rawLabel": "sub3’ün GET /v1/access yanıtı",
 	"step2.accessCaption": "Sunucuda, <code>sub3.mjs</code>: sub3’e yapılan tek okuma, 30 saniye önbellekte tutulur",
 	"step2.rulesCaption": "<code>config.mjs</code>: bu uygulamanın kuralları, yanıtı kullanıcının neler yapabileceğine dönüştürür",
-	"step2.next": "Devam: satın almaya geç",
-
 	"account.plan": "Üyelik planı",
 	"account.allowance": "Kullanım hakkı",
 	"account.credits": "Kredi",
@@ -64,7 +45,10 @@
 	"account.noneAllowance": "Yok",
 	"account.noneLifetime": "Yok",
 	"account.planUntil": "{plan}, {date} tarihine kadar",
-	"account.allowanceLeft": { "one": "Bu dönem kalan: {count}", "other": "Bu dönem kalan: {count}" },
+	"account.allowanceLeft": {
+		"one": "Bu dönem kalan: {count}",
+		"other": "Bu dönem kalan: {count}"
+	},
 	"account.allowanceOf": {
 		"one": "Bu dönem kalan: {count} / {per}",
 		"other": "Bu dönem kalan: {count} / {per}"
@@ -73,22 +57,14 @@
 		"one": "{credits} ({count} ödeme onay bekliyor)",
 		"other": "{credits} ({count} ödeme onay bekliyor)"
 	},
-	"account.signInFirst": "Önce giriş yapın.",
 	"account.loadFailed": "Hesabınız yüklenemedi. Oturumunuz hâlâ açık.",
-
-	"step3.title": "sub3’ün ödeme sayfasında bir şey satın alın",
 	"step3.shopTitle": "Satın alabilecekleriniz",
 	"step3.upgradeNote": "Yükseltme hemen başlar ve tam fiyattan ücretlendirilir; eski planın kalan süresi kaybolur.",
 	"step3.dev": "Paketler ve fiyatlar sub3’ten gelir. Her buton kendi ödeme sayfasına bir bağlantıdır; para doğrudan satıcıya gider.",
 	"step3.firstButtonOpens": "İlk butonun açtığı sayfa",
 	"step3.helperCaption": "<code>public/sub3.js</code>: frontend’inize kopyalayacağınız yardımcı dosya",
-	"step3.skip": "Bu adımı atla",
-
 	"shop.nothingForSale": "Bu üründe henüz satışta bir şey yok.",
 	"shop.signInToBuy": "Satın almak için giriş yapın.",
-	"shop.subscribe": "Abone ol",
-	"shop.renew": "Süreyi uzat",
-	"shop.upgrade": "Yükselt",
 	"shop.after": "{date} tarihinden sonra",
 	"shop.subscribe1": "Abone ol: 1 ay",
 	"shop.subscribe12": "Abone ol: 12 ay",
@@ -99,7 +75,10 @@
 	"shop.price": "{price}",
 	"shop.priceMonthly": "{price}<small>/ay</small>",
 	"shop.priceOnce": "{price}<small> bir kerelik</small>",
-	"shop.tierRuns": { "one": "Ayda {count} kullanım.", "other": "Ayda {count} kullanım." },
+	"shop.tierRuns": {
+		"one": "Ayda {count} kullanım.",
+		"other": "Ayda {count} kullanım."
+	},
 	"shop.tierRunsPremium": {
 		"one": "Ayda {count} kullanım, premium özellik dahil.",
 		"other": "Ayda {count} kullanım, premium özellik dahil."
@@ -119,23 +98,15 @@
 		"one": "{count} kredi; kullanım başına {cost} kredi.",
 		"other": "{count} kredi; kullanım başına {cost} kredi."
 	},
-
-	"step4.title": "Geri dönün ve neyin değiştiğini görün",
 	"step4.checkAgain": "Tekrar kontrol et",
 	"step4.dev": "URL’deki sonuç yalnızca bir işarettir. Sunucunuz siparişi kendisi sorgular ve erişimi yeniden okur. Webhook gerekmez.",
 	"step4.caption": "Sunucuda, <code>sub3.mjs</code>: ödeme onaylanana kadar beklemede",
 	"step4.aside": "Sonuç hiç gelmezse ödeme yine bulunur: <code>syncPacks</code> kullanıcının siparişlerini listeler (<code>GET /v1/orders</code>) ve her makbuzun kredisini yalnızca bir kez ekler.",
-
-	"change.nothingYet": "Henüz bir şey satın alınmadı",
-	"change.whatShows": "Bir ödeme hesabınızda neyi değiştirirse burada görünür.",
 	"change.confirmed": "Ödeme onaylandı",
 	"change.nothingChanged": "Hesabınızda bir şey değişmedi.",
 	"change.checking": "Ödemeniz kontrol ediliyor…",
 	"change.notYet": "Ödeme henüz onaylanmadı",
 	"change.notLost": "Ödemeniz kaybolmaz.",
-	"step4.next": "Devam: kullanıma geç",
-
-	"step5.title": "Satın aldığınızı kullanın",
 	"step5.feature": "Metni büyük harfe çevir",
 	"step5.textLabel": "Metin",
 	"step5.run": "Çalıştır",
@@ -146,14 +117,14 @@
 	"step5.serverCaption": "Sunucuda, <code>app.mjs</code>",
 	"step5.ledgerCaption": "<code>ledger.mjs</code>, <code>reserve</code> içinde: tek bir veritabanı işlemi",
 	"step5.aside": "Aynı <code>Idempotency-Key</code> ile yapılan yeniden deneme tekrar ücretlendirilmez; başarısız bir çalıştırma da aldığını geri verir.",
-	"step5.finish": "Bitir",
-	"step5.skipToEnd": "Sona atla",
-
 	"use.runsLeft": {
 		"one": "bu dönem için kalan {count} kullanım hakkı",
 		"other": "bu dönem için kalan {count} kullanım hakkı"
 	},
-	"use.credits": { "one": "{count} kredi", "other": "{count} kredi" },
+	"use.credits": {
+		"one": "{count} kredi",
+		"other": "{count} kredi"
+	},
 	"use.have": "Hesabınızda {what} var.",
 	"use.haveBoth": "Hesabınızda {runs} ve {credits} var.",
 	"use.signInToRun": "Çalıştırmak için giriş yapın.",
@@ -164,26 +135,9 @@
 	"use.tookAllowance": "Bu dönemin kullanım hakkından {cost} düşüldü.",
 	"use.tookCredits": "Kredilerinizden {cost} düşüldü.",
 	"use.noPacks": "Bu ürün kredi paketi satmıyor.",
-
-	"summary.signedInAs": "{address} ile giriş yapıldı",
-	"summary.signedIn": "Giriş yapıldı",
-	"summary.planLeft": {
-		"one": "{plan} planı, bu dönem kalan: {count}",
-		"other": "{plan} planı, bu dönem kalan: {count}"
-	},
-	"summary.noPlan": "Plan yok",
-	"summary.credits": { "one": "{count} kredi", "other": "{count} kredi" },
-	"summary.nothingBought": "Satın alma yok",
-	"summary.bought": "{item} satın alındı",
-	"summary.skipped": "Atlandı",
-	"summary.confirmed": "Sunucunuz onayladı",
-	"summary.confirming": "Onay bekleniyor",
-	"summary.ran": { "one": "{count} kez çalıştırıldı", "other": "{count} kez çalıştırıldı" },
-
 	"notice.confirming": "Ödeme alındı, onay bekleniyor…",
 	"notice.stillConfirming": "Onay hâlâ bekleniyor. Bir dakika sonra yenileyin; ödeme kaybolmaz.",
 	"notice.paymentConfirmed": "Ödeme onaylandı: {item}.",
-
 	"activity.title": "Az önce ne oldu",
 	"log.config": {
 		"one": "{product}: sub3’ten {count} paket okundu (GET /v1/products).",
@@ -206,26 +160,19 @@
 	"log.refused": "Reddedildi",
 	"log.refusedDetail": "POST /api/run yanıtı {status}: {message}",
 	"log.error": "Hata",
-
 	"next.title": "sub3’ü kendi uygulamanıza ekleyin",
 	"next.lead": "sub3’ün barındırdığı iki sayfa ve tek bir API sorusu. SDK ya da API anahtarı gerekmez.",
-	"next.create": "Ürününüzü oluşturun",
 	"next.dashboard": "Sandbox panelini aç",
 	"next.agent": "Kodlama ajanınıza tek bir cümle verin",
 	"next.prompt": "{url} adresindeki adımları izleyerek <handle/key> ürünüm için bu uygulamaya sub3’ü ekle.",
 	"next.copy": "Kopyala",
 	"next.copied": "Kopyalandı",
 	"next.selected": "Seçildi",
-	"next.yourself": "Ya da kendiniz yazın",
 	"next.guide": "Adım adım rehber",
 	"next.source": "Bu demonun kaynak kodu",
-	"next.showAll": "Hepsini bir arada göster",
-	"next.startAgain": "Baştan başla",
-
 	"footer.about": "Bir sub3 demosu.",
 	"footer.source": "Kaynak kod",
 	"footer.guide": "Entegrasyon rehberi",
-
 	"errors.checkoutCancelled": "Ödeme iptal edildi. Herhangi bir ücret alınmadı.",
 	"errors.signInCancelled": "Giriş iptal edildi.",
 	"errors.alreadyOwned": "Bu paket zaten sizde.",
@@ -248,5 +195,13 @@
 	"errors.busy": "sub3 şu anda yanıt veremedi; tekrar deneyin",
 	"errors.unexpected": "sub3’ten beklenmeyen yanıt",
 	"errors.unexpectedReceipt": "sub3’ten beklenmeyen makbuz",
-	"errors.somethingWrong": "Bir şeyler ters gitti"
+	"errors.somethingWrong": "Bir şeyler ters gitti",
+	"dev.toggle": "Kod ve API",
+	"dev.toggleHide": "Kodu ve API'yi gizle",
+	"dev.title": "Geliştirici görünümü",
+	"dev.requests": "Canlı istekler ve yanıtlar",
+	"account.signInPrompt": "Plan satın almayı veya kredi kullanmayı denemek için cüzdanınızla oturum açın.",
+	"setup.copyAddress": "Adresi kopyala",
+	"setup.copiedAddress": "Kopyalandı",
+	"setup.faucetAction": "Ücretsiz test USDC al"
 }

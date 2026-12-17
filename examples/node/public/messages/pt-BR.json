@@ -5,17 +5,11 @@
 	"page.signOut": "Sair",
 	"page.loading": "Carregando…",
 	"page.language": "Idioma",
-
 	"suggest.text": "Esta página também está em português.",
 	"suggest.action": "Ler em português",
 	"suggest.dismiss": "Dispensar",
-
 	"intro.title": "Um pequeno app que recebe pagamentos com a sub3",
 	"intro.lead": "Use o app como um cliente faria e veja o código por trás de cada etapa.",
-	"intro.skipSteps": "Pular as etapas",
-	"intro.everything": "Você está vendo tudo de uma vez.",
-	"intro.guidedTour": "Fazer o tour guiado",
-
 	"setup.needsSandbox": "Sandbox: o USDC de teste é grátis no <a>faucet</a>. A demo leva cerca de dois minutos.",
 	"setup.fundsSandbox": "O USDC de teste na Arc Testnet é grátis no <a>faucet</a>.",
 	"setup.needsMainnet": "Mainnet: os pagamentos são em USDC real.",
@@ -23,30 +17,19 @@
 	"setup.fundsMainnet": "Aqui o USDC é real.",
 	"setup.fundsSwitch": "<a>Mude para o sandbox</a>.",
 	"setup.needsLocal": "Ambiente local da sub3.",
-
 	"network.production": "Mainnet",
 	"network.sandbox": "Sandbox",
 	"network.local": "Local",
-
-	"step.userSees": "O que seu usuário vê",
-	"step.codeDoes": "O que seu código faz",
 	"step.showCode": "Ver o código",
 	"step.opens": "Abre",
 	"step.serverAsks": "Seu servidor consulta",
 	"step.inBrowser": "No navegador, <code>public/app.js</code>",
-	"step.sr": "Etapa {step} de 5:",
-	"step.srDone": "Etapa {step} de 5, concluída:",
-
-	"step1.title": "Entre com a carteira",
 	"step1.button": "Entrar com a carteira",
 	"step1.signedInAs": "Você entrou com {address}",
 	"step1.yourWallet": "sua carteira",
 	"step1.dev": "O usuário assina uma mensagem com a carteira, e a sub3 devolve um JWT que seu servidor verifica. Sem senhas.",
 	"step1.popup": "Abrir a sub3 em um pop-up",
 	"step1.serverCaption": "No servidor, <code>sub3.mjs</code>: o subject do token é o endereço do usuário",
-
-	"step2.title": "Veja o que o app sabe sobre você",
-	"step2.account": "Sua conta",
 	"step2.refresh": "Atualizar",
 	"step2.tryAgain": "Tentar novamente",
 	"step2.dev": "Uma consulta por usuário. A cota e os créditos são contados pelo próprio app, não pela sub3.",
@@ -54,8 +37,6 @@
 	"step2.rawLabel": "Resposta da sub3 a GET /v1/access",
 	"step2.accessCaption": "No servidor, <code>sub3.mjs</code>: a única consulta, com cache de 30 segundos",
 	"step2.rulesCaption": "<code>config.mjs</code>: as regras do app transformam a resposta no que o usuário pode fazer",
-	"step2.next": "Próximo: comprar algo",
-
 	"account.plan": "Plano",
 	"account.allowance": "Cota",
 	"account.credits": "Créditos",
@@ -77,22 +58,14 @@
 		"many": "{credits} ({count} de pagamentos aguardando confirmação)",
 		"other": "{credits} ({count} pagamentos aguardando confirmação)"
 	},
-	"account.signInFirst": "Faça login primeiro.",
 	"account.loadFailed": "Não foi possível carregar sua conta. Sua sessão continua ativa.",
-
-	"step3.title": "Compre algo no checkout da sub3",
 	"step3.shopTitle": "O que você pode comprar",
 	"step3.upgradeNote": "Ao fazer upgrade, o novo plano começa agora, pelo preço cheio, e você perde o tempo restante do plano anterior.",
 	"step3.dev": "Itens e preços vêm da sub3. Cada botão é um link para o checkout do item, e o dinheiro vai direto para o vendedor.",
 	"step3.firstButtonOpens": "O primeiro botão abre",
 	"step3.helperCaption": "<code>public/sub3.js</code>, o helper que você copia para o seu frontend",
-	"step3.skip": "Pular esta etapa",
-
 	"shop.nothingForSale": "Este produto ainda não tem nada à venda.",
 	"shop.signInToBuy": "Faça login para comprar.",
-	"shop.subscribe": "Contratar",
-	"shop.renew": "Renovar",
-	"shop.upgrade": "Fazer upgrade",
 	"shop.after": "Depois de {date}",
 	"shop.subscribe1": "Contratar: 1 mês",
 	"shop.subscribe12": "Contratar: 12 meses",
@@ -130,23 +103,15 @@
 		"many": "{count} de créditos, {cost} por execução.",
 		"other": "{count} créditos, {cost} por execução."
 	},
-
-	"step4.title": "Volte e veja o que mudou",
 	"step4.checkAgain": "Verificar novamente",
 	"step4.dev": "O resultado na URL é só uma indicação. Seu servidor consulta o pedido e lê o acesso de novo: sem webhooks.",
 	"step4.caption": "No servidor, <code>sub3.mjs</code>: pendente até o pagamento ser confirmado",
 	"step4.aside": "Se o resultado nunca chegar, o pagamento é encontrado depois: <code>syncPacks</code> lista os pedidos do usuário (<code>GET /v1/orders</code>) e credita cada comprovante uma única vez.",
-
-	"change.nothingYet": "Nenhuma compra ainda",
-	"change.whatShows": "O que um pagamento mudar aparece aqui.",
 	"change.confirmed": "Pagamento confirmado",
 	"change.nothingChanged": "Nada mudou na sua conta.",
 	"change.checking": "Verificando seu pagamento…",
 	"change.notYet": "Pagamento ainda não confirmado",
 	"change.notLost": "O pagamento não será perdido.",
-	"step4.next": "Próximo: usar",
-
-	"step5.title": "Use o que você comprou",
 	"step5.feature": "Converter texto em maiúsculas",
 	"step5.textLabel": "Texto",
 	"step5.run": "Executar",
@@ -157,9 +122,6 @@
 	"step5.serverCaption": "No servidor, <code>app.mjs</code>",
 	"step5.ledgerCaption": "<code>ledger.mjs</code>, dentro de <code>reserve</code>: uma única transação de banco de dados",
 	"step5.aside": "Uma nova tentativa com o mesmo <code>Idempotency-Key</code> não é cobrada duas vezes, e uma execução que falha devolve o que foi debitado.",
-	"step5.finish": "Concluir",
-	"step5.skipToEnd": "Pular para o final",
-
 	"use.runsLeft": {
 		"one": "{count} execução restante neste ciclo",
 		"many": "{count} de execuções restantes neste ciclo",
@@ -180,34 +142,9 @@
 	"use.tookAllowance": "Debitado da cota deste ciclo: {cost}.",
 	"use.tookCredits": "Debitado dos seus créditos: {cost}.",
 	"use.noPacks": "Este produto não vende pacotes de créditos.",
-
-	"summary.signedInAs": "Você entrou com {address}",
-	"summary.signedIn": "Você entrou",
-	"summary.planLeft": {
-		"one": "{plan}, resta {count} neste ciclo",
-		"other": "{plan}, restam {count} neste ciclo"
-	},
-	"summary.noPlan": "Sem plano",
-	"summary.credits": {
-		"one": "{count} crédito",
-		"many": "{count} de créditos",
-		"other": "{count} créditos"
-	},
-	"summary.nothingBought": "Nenhuma compra",
-	"summary.bought": "Você comprou {item}",
-	"summary.skipped": "Etapa pulada",
-	"summary.confirmed": "Confirmado pelo seu servidor",
-	"summary.confirming": "Aguardando confirmação",
-	"summary.ran": {
-		"one": "Executado {count} vez",
-		"many": "Executado {count} de vezes",
-		"other": "Executado {count} vezes"
-	},
-
 	"notice.confirming": "Pagamento recebido, aguardando confirmação…",
 	"notice.stillConfirming": "Ainda aguardando confirmação. Atualize em um minuto; o pagamento não será perdido.",
 	"notice.paymentConfirmed": "Pagamento confirmado: {item}.",
-
 	"activity.title": "O que acabou de acontecer",
 	"log.config": {
 		"one": "{product}: {count} item lido da sub3 (GET /v1/products).",
@@ -231,26 +168,19 @@
 	"log.refused": "Recusado",
 	"log.refusedDetail": "POST /api/run respondeu {status}: {message}",
 	"log.error": "Erro",
-
 	"next.title": "Adicione a sub3 ao seu app",
 	"next.lead": "Duas páginas hospedadas e uma consulta à API. Sem SDK, sem chave de API.",
-	"next.create": "Crie seu produto",
 	"next.dashboard": "Abrir o painel do sandbox",
 	"next.agent": "Passe uma frase ao seu agente de programação",
 	"next.prompt": "Adicione a sub3 a este app para o meu produto <handle/key>, seguindo {url}.",
 	"next.copy": "Copiar",
 	"next.copied": "Copiado",
 	"next.selected": "Selecionado",
-	"next.yourself": "Ou faça a integração por conta própria",
 	"next.guide": "Guia passo a passo",
 	"next.source": "Código-fonte desta demo",
-	"next.showAll": "Ver tudo de uma vez",
-	"next.startAgain": "Começar de novo",
-
 	"footer.about": "Uma demo da sub3.",
 	"footer.source": "Código-fonte",
 	"footer.guide": "Guia de integração",
-
 	"errors.checkoutCancelled": "Checkout cancelado. Nenhum valor foi cobrado.",
 	"errors.signInCancelled": "Login cancelado.",
 	"errors.alreadyOwned": "Você já tem este item.",
@@ -273,5 +203,13 @@
 	"errors.busy": "A sub3 não conseguiu responder agora; tente novamente",
 	"errors.unexpected": "Resposta inesperada da sub3",
 	"errors.unexpectedReceipt": "Comprovante inesperado da sub3",
-	"errors.somethingWrong": "Algo deu errado"
+	"errors.somethingWrong": "Algo deu errado",
+	"dev.toggle": "Código e API",
+	"dev.toggleHide": "Ocultar código e API",
+	"dev.title": "Visão do desenvolvedor",
+	"dev.requests": "Requisições e respostas ao vivo",
+	"account.signInPrompt": "Entre com sua carteira para testar a assinatura de um plano ou uso de créditos.",
+	"setup.copyAddress": "Copiar endereço",
+	"setup.copiedAddress": "Copiado",
+	"setup.faucetAction": "Obter USDC de teste grátis"
 }

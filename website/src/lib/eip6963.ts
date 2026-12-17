@@ -25,8 +25,19 @@ export interface ProviderDetail {
 	provider: Eip1193Provider;
 }
 
+/** Listen for wallet extensions announcing themselves later; returns an unsubscribe function. */
+export function watchProviders(onAnnounce: (detail: ProviderDetail) => void): () => void {
+	const handler = (event: Event) => {
+		const detail = (event as CustomEvent<ProviderDetail>).detail;
+		if (detail?.info?.uuid && detail.provider) onAnnounce(detail);
+	};
+	window.addEventListener('eip6963:announceProvider', handler);
+	window.dispatchEvent(new Event('eip6963:requestProvider'));
+	return () => window.removeEventListener('eip6963:announceProvider', handler);
+}
+
 /** Wallets that announce themselves within `wait` ms; window.ethereum alone if none does. */
-export function discoverProviders(wait = 400): Promise<ProviderDetail[]> {
+export function discoverProviders(wait = 100): Promise<ProviderDetail[]> {
 	return new Promise((resolve) => {
 		const found = new Map<string, ProviderDetail>();
 		const onAnnounce = (event: Event) => {

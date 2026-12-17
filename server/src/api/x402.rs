@@ -123,13 +123,47 @@ pub struct Offer<'a> {
     pub transfer: Option<&'a Transfer>,
 }
 
-/// The x402 `PaymentRequired` object.
+/// The x402 `PaymentRequired` object for an item purchase.
 pub fn payment_required(r: &Requirements) -> Value {
-    let accepts: Vec<Value> = r
-        .offers
+    build_payment_required(r.resource, r.description, r.offers, |extra| {
+        extra["order"] = json!(r.order);
+    }, r.error)
+}
+
+/// Direct Arc funding details (`GET /v1/x402/fund`) carried in `extra.fund`.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub struct FundDetails {
+    pub recipient: Address,
+    pub amount: String,
+    pub salt: B256,
+}
+
+/// The x402 `PaymentRequired` object for funding an Arc wallet across CCTP.
+pub fn fund_payment_required(
+    resource: &str,
+    description: &str,
+    fund: &FundDetails,
+    offers: &[Offer<'_>],
+    error: Option<&str>,
+) -> Value {
+    build_payment_required(resource, description, offers, |extra| {
+        extra["fund"] = json!(fund);
+    }, error)
+}
+
+fn build_payment_required(
+    resource: &str,
+    description: &str,
+    offers: &[Offer<'_>],
+    attach_extra: impl Fn(&mut Value),
+    error: Option<&str>,
+) -> Value {
+    let accepts: Vec<Value> = offers
         .iter()
         .map(|offer| {
-            let mut extra = json!({ "name": offer.token_name, "version": offer.token_version, "order": r.order });
+            let mut extra = json!({ "name": offer.token_name, "version": offer.token_version });
+            attach_extra(&mut extra);
             if let Some(transfer) = offer.transfer {
                 extra["transfer"] = json!(transfer);
             }
@@ -146,10 +180,10 @@ pub fn payment_required(r: &Requirements) -> Value {
         .collect();
     let mut value = json!({
         "x402Version": VERSION,
-        "resource": { "url": r.resource, "description": r.description, "mimeType": "application/json" },
+        "resource": { "url": resource, "description": description, "mimeType": "application/json" },
         "accepts": accepts,
     });
-    if let Some(error) = r.error {
+    if let Some(error) = error {
         value["error"] = json!(error);
     }
     value
@@ -188,20 +222,35 @@ pub enum Malformed {
     Unsupported,
 }
 
+/// A direct Arc funding payment as sent by the client in `PAYMENT-SIGNATURE`.
+#[derive(Debug)]
+pub struct FundPayment {
+    pub chain_id: u64,
+    pub fund: FundDetails,
+    pub transfer: Transfer,
+    pub from: Address,
+    pub to: Address,
+    pub value: U256,
+    pub valid_after: U256,
+    pub valid_before: U256,
+    pub nonce: B256,
+    pub signature: Bytes,
+}
+
 #[derive(Deserialize)]
 #[serde(rename_all = "camelCase")]
-struct WirePayment {
+struct WirePayment<E> {
     x402_version: u64,
-    accepted: WireAccepted,
+    accepted: WireAccepted<E>,
     payload: WirePayload,
 }
 
 #[derive(Deserialize)]
-struct WireAccepted {
+struct WireAccepted<E> {
     scheme: String,
     network: String,
     asset: Address,
-    extra: WireExtra,
+    extra: E,
 }
 
 #[derive(Deserialize)]
@@ -209,6 +258,12 @@ struct WireExtra {
     order: Order,
     #[serde(default)]
     transfer: Option<Transfer>,
+}
+
+#[derive(Deserialize)]
+struct WireFundExtra {
+    fund: FundDetails,
+    transfer: Transfer,
 }
 
 #[derive(Deserialize)]
@@ -228,28 +283,68 @@ struct WireAuthorization {
     nonce: B256,
 }
 
-/// Reads a `PAYMENT-SIGNATURE` header for one of the `(chain, token)` pairs this endpoint offers.
-pub fn parse_payment(header: &str, offered: &[(u64, Address)]) -> Result<Payment, Malformed> {
+fn parse_wire<E: serde::de::DeserializeOwned>(
+    header: &str,
+    offered: &[(u64, Address)],
+) -> Result<(u64, E, WirePayload), Malformed> {
     let text = BASE64.decode(header.trim()).map_err(|_| Malformed::Encoding)?;
-    let wire: WirePayment = serde_json::from_slice(&text).map_err(|_| Malformed::Encoding)?;
+    let wire: WirePayment<E> = serde_json::from_slice(&text).map_err(|_| Malformed::Encoding)?;
     let chain =
         offered.iter().find(|(id, token)| wire.accepted.network == network_id(*id) && wire.accepted.asset == *token);
     let (Some((chain_id, _)), true) = (chain, wire.x402_version == VERSION && wire.accepted.scheme == SCHEME) else {
         return Err(Malformed::Unsupported);
     };
-    let a = wire.payload.authorization;
+    Ok((*chain_id, wire.accepted.extra, wire.payload))
+}
+
+/// Reads a `PAYMENT-SIGNATURE` header for one of the `(chain, token)` pairs this endpoint offers.
+pub fn parse_payment(header: &str, offered: &[(u64, Address)]) -> Result<Payment, Malformed> {
+    let (chain_id, extra, payload) = parse_wire::<WireExtra>(header, offered)?;
+    let a = payload.authorization;
     Ok(Payment {
-        chain_id: *chain_id,
-        order: wire.accepted.extra.order,
-        transfer: wire.accepted.extra.transfer,
+        chain_id,
+        order: extra.order,
+        transfer: extra.transfer,
         from: a.from,
         to: a.to,
         value: decimal_u256(&a.value).ok_or(Malformed::Encoding)?,
         valid_after: decimal_u256(&a.valid_after).ok_or(Malformed::Encoding)?,
         valid_before: decimal_u256(&a.valid_before).ok_or(Malformed::Encoding)?,
         nonce: a.nonce,
-        signature: wire.payload.signature,
+        signature: payload.signature,
     })
+}
+
+/// Reads a `PAYMENT-SIGNATURE` header for a `GET /v1/x402/fund` request.
+pub fn parse_fund_payment(header: &str, offered: &[(u64, Address)]) -> Result<FundPayment, Malformed> {
+    let (chain_id, extra, payload) = parse_wire::<WireFundExtra>(header, offered)?;
+    let a = payload.authorization;
+    Ok(FundPayment {
+        chain_id,
+        fund: extra.fund,
+        transfer: extra.transfer,
+        from: a.from,
+        to: a.to,
+        value: decimal_u256(&a.value).ok_or(Malformed::Encoding)?,
+        valid_after: decimal_u256(&a.valid_after).ok_or(Malformed::Encoding)?,
+        valid_before: decimal_u256(&a.valid_before).ok_or(Malformed::Encoding)?,
+        nonce: a.nonce,
+        signature: payload.signature,
+    })
+}
+
+impl FundPayment {
+    /// The signed transfer as a portal takes it, on a source network.
+    pub fn portal_authorization(&self, signature: Bytes) -> Sub3Portal::Authorization {
+        Sub3Portal::Authorization {
+            from: self.from,
+            value: self.value,
+            validAfter: self.valid_after,
+            validBefore: self.valid_before,
+            nonce: self.nonce,
+            signature,
+        }
+    }
 }
 
 impl Payment {
@@ -594,6 +689,44 @@ mod tests {
         for bad in [header_value(&extra_field), header_value(&negative), "not base64!".into(), BASE64.encode("[]")] {
             assert_eq!(parse_payment(&bad, &offered).unwrap_err(), Malformed::Encoding);
         }
+
+        // Direct Arc funding requirements & payment round-trip.
+        let fund_details = FundDetails { recipient: address(0x11), amount: "21000000".into(), salt: B256::repeat_byte(0x07) };
+        let fund_req = fund_payment_required(
+            "https://sub3.dev/v1/x402/fund?user=0x11&network=84532",
+            "Fund Arc wallet",
+            &fund_details,
+            &[Offer {
+                chain_id: 84532,
+                token: base_token,
+                token_name: "USDC",
+                token_version: "2",
+                amount: 21_030_000,
+                pay_to: address(0x55),
+                transfer: Some(&transfer),
+            }],
+            None,
+        );
+        let fund_pay = json!({
+            "x402Version": 2,
+            "accepted": fund_req["accepts"][0],
+            "payload": {
+                "authorization": {
+                    "from": address(0x11),
+                    "to": address(0x55),
+                    "value": "21030000",
+                    "validAfter": "0",
+                    "validBefore": "1800000300",
+                    "nonce": B256::repeat_byte(0x99),
+                },
+                "signature": format!("0x{}", "cd".repeat(65)),
+            }
+        });
+        let parsed_fund = parse_fund_payment(&header_value(&fund_pay), &[(84532, base_token)]).unwrap();
+        assert_eq!(parsed_fund.chain_id, 84532);
+        assert_eq!(parsed_fund.fund, fund_details);
+        assert_eq!(parsed_fund.value, U256::from(21_030_000u64));
+        assert_eq!(parse_fund_payment(&header_value(&fund_pay), &[(5042002, token)]).unwrap_err(), Malformed::Unsupported);
     }
 
     #[test]

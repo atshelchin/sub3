@@ -51,5 +51,6 @@
 	"methodSendCalls": "Aufrufe gebündelt senden",
 	"methodSwitchChain": "Netzwerk wechseln",
 	"methodAddChain": "Netzwerk hinzufügen",
-	"consentAccount": "Mit diesem Browser ist eine Smartphone-Wallet gekoppelt. Darf {origin} sie verwenden, um Ihre Käufe anzuzeigen?"
+	"consentAccount": "Mit diesem Browser ist eine Smartphone-Wallet gekoppelt. Darf {origin} sie verwenden, um Ihre Käufe anzuzeigen?",
+	"orCopyLink": "oder Link kopieren"
 }

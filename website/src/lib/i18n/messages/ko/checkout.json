@@ -140,5 +140,21 @@
 	"assetOnNote": "{network} 네트워크 · {note}",
 	"details": "상세",
 	"changeNetwork": "변경",
-	"tokenContract": "{symbol} 컨트랙트"
+	"tokenContract": "{symbol} 컨트랙트",
+	"switchToFunded": "{network}에서 결제하기 (잔액 {balance} {symbol})",
+	"copyAddress": "{address} 복사",
+	"copiedAddress": "주소 복사됨",
+	"refreshBalance": "잔액 새로고침",
+	"refreshingBalance": "새로고침 중…",
+	"crossingReassure": {
+		"other": "보통 15–30초 소요 · 서명이 제출되어 재전송할 필요 없습니다 ({count}초)"
+	},
+	"crossingStillWorking": {
+		"other": "크로스체인 정산을 계속 확인 중입니다 · 잠시만 기다려 주세요 ({count}초)"
+	},
+	"payLoading": "상태 확인 중…",
+	"payQuoting": "견적 조회 중…",
+	"payCheckingBalance": "잔액 확인 중…",
+	"viewPurchases": "내 구매 내역 보기",
+	"visitMerchant": "{host} 로 이동"
 }

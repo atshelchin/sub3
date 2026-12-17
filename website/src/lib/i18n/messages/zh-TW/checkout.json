@@ -140,5 +140,21 @@
 	"assetOnNote": "在 {network} 上 · {note}",
 	"details": "明細",
 	"changeNetwork": "切換",
-	"tokenContract": "{symbol} 合約"
+	"tokenContract": "{symbol} 合約",
+	"switchToFunded": "改用 {network} 付款（餘額 {balance} {symbol}）",
+	"copyAddress": "複製錢包地址 {address}",
+	"copiedAddress": "已複製地址",
+	"refreshBalance": "重新整理餘額",
+	"refreshingBalance": "重新整理中…",
+	"crossingReassure": {
+		"other": "通常需 15–30 秒 · 簽名已安全送出，無須重複付款（{count} 秒）"
+	},
+	"crossingStillWorking": {
+		"other": "仍在等待跨鏈確認 · 請勿關閉此頁面（{count} 秒）"
+	},
+	"payLoading": "正在讀取狀態…",
+	"payQuoting": "正在取得報價…",
+	"payCheckingBalance": "正在查詢餘額…",
+	"viewPurchases": "查看我的購買紀錄",
+	"visitMerchant": "前往 {host}"
 }
