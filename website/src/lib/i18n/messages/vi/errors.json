@@ -72,5 +72,6 @@
 	"velaWindowClosed": "Cửa sổ Vela đã đóng. Hãy thử lại, cửa sổ sẽ mở lại.",
 	"velaClosedBeforeConfirming": "Bạn đã đóng Vela trước khi xác nhận.",
 	"openFromSite": "Hãy mở trang này từ trang web bạn đang đăng nhập (dưới dạng cửa sổ bật lên, hoặc kèm URL quay lại).",
-	"unitsInvalid": "units phải là số nguyên từ 1 đến {max}."
+	"unitsInvalid": "units phải là số nguyên từ 1 đến {max}.",
+	"walletPendingRequest": "Ví của bạn đã có một yêu cầu đang chờ. Hãy mở ví để xác nhận hoặc hủy."
 }

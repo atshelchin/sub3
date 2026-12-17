@@ -72,5 +72,6 @@
 	"velaWindowClosed": "The Vela window was closed. Try again: it opens again.",
 	"velaClosedBeforeConfirming": "You closed Vela before confirming.",
 	"openFromSite": "Open this page from the site you are signing in to (as a popup, or with a return URL).",
-	"unitsInvalid": "Quantity must be a whole number from 1 to {max}."
+	"unitsInvalid": "Quantity must be a whole number from 1 to {max}.",
+	"walletPendingRequest": "A request is already open in your wallet. Open your wallet to confirm or cancel it."
 }

@@ -60,6 +60,7 @@
 
 	function resetWallet() {
 		signAttempt++;
+		current?.close?.();
 		step = 'connect';
 		current = undefined;
 		address = '';
@@ -125,6 +126,7 @@
 			};
 			setTimeout(() => site?.deliver(result), 900);
 		} catch (e) {
+			link.close?.();
 			if (attempt !== signAttempt) return;
 			step = 'connect';
 			error = friendly(e);

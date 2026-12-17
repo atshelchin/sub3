@@ -537,24 +537,52 @@
 		return () => clearInterval(timer);
 	});
 
-	// On first connect, automatically pick a funded source chain if this network lacks enough balance.
+	// On first connect, pick any pending payment first, then Arc (0 extra fee), then the wallet's current chain,
+	// and finally the cheapest funded source chain.
 	$effect(() => {
 		const who = payer;
 		const n = net;
 		const s = split;
-		if (!who || !n || !s || step !== 'idle' || userPickedNetwork || autoSelectedFor === who) return;
+		const l = link;
+		if (!who || !n || !s || !l || step !== 'idle' || userPickedNetwork || autoSelectedFor === who)
+			return;
+		if (orderKey) {
+			const pendingIdx = sources.findIndex(
+				(src) => !!rememberedPayment(`${orderKey}:${src.chainId}`)
+			);
+			if (pendingIdx >= 0) {
+				autoSelectedFor = who;
+				chosen = pendingIdx + 1;
+				return;
+			}
+		}
+		const pendingDirect = recoverable || (orderKey && !!rememberedPayment(`${orderKey}:direct`));
 		const directBal = balances[n.chainId];
-		if (directBal !== undefined && directBal >= s.total) {
+		if (pendingDirect || (directBal !== undefined && directBal >= s.total)) {
 			autoSelectedFor = who;
 			return;
 		}
 		if (settledBalancesFor !== who) return;
 		autoSelectedFor = who;
-		const funded = sources.findIndex((src) => {
-			const b = balances[src.chainId];
-			return b !== undefined && b >= s.total + BigInt(src.relayFee);
+		const funded = sources
+			.map((src, index) => ({ src, index, bal: balances[src.chainId] }))
+			.filter(
+				(x): x is { src: (typeof sources)[number]; index: number; bal: bigint } =>
+					x.bal !== undefined && x.bal >= s.total + BigInt(x.src.relayFee)
+			);
+		if (!funded.length) return;
+		const activeChainMatch = funded.find((x) => l.chain === `eip155:${x.src.chainId}`);
+		if (activeChainMatch) {
+			chosen = activeChainMatch.index + 1;
+			return;
+		}
+		funded.sort((a, b) => {
+			const feeDiff = BigInt(a.src.relayFee) - BigInt(b.src.relayFee);
+			if (feeDiff !== 0n) return feeDiff < 0n ? -1 : 1;
+			if (b.bal !== a.bal) return b.bal > a.bal ? 1 : -1;
+			return a.index - b.index;
 		});
-		if (funded >= 0) chosen = funded + 1;
+		chosen = funded[0].index + 1;
 	});
 
 	// What the paying address is here and on the chosen source network.

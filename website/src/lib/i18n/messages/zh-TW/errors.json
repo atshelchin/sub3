@@ -72,5 +72,6 @@
 	"velaWindowClosed": "Vela 視窗已關閉。請再試一次，視窗會重新開啟。",
 	"velaClosedBeforeConfirming": "您在確認前關閉了 Vela。",
 	"openFromSite": "請從您要登入的網站開啟這個頁面（以彈出式視窗開啟，或附上返回網址）。",
-	"unitsInvalid": "units 必須是 1 到 {max} 的整數。"
+	"unitsInvalid": "units 必須是 1 到 {max} 的整數。",
+	"walletPendingRequest": "錢包中已有待確認的請求，請打開錢包確認或取消。"
 }

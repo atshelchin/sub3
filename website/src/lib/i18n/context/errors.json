@@ -72,5 +72,6 @@
 	"velaWindowClosed": "Error when the Vela window was closed before a request; trying again opens it again. 'Vela' is the wallet's name.",
 	"velaClosedBeforeConfirming": "Error when the person closed the Vela window before confirming a request. 'Vela' is the wallet's name.",
 	"openFromSite": "Error on sub3's sign-in page when it was opened directly, not by the website the person signs in to (which opens it as a popup or sends them with a return link).",
-	"unitsInvalid": "Checkout error when the quantity parameter (months or packs) in the checkout link is not a whole number in range. {max}: the largest allowed number (120)."
+	"unitsInvalid": "Checkout error when the quantity parameter (months or packs) in the checkout link is not a whole number in range. {max}: the largest allowed number (120).",
+	"walletPendingRequest": "Error when the wallet already has an unanswered prompt waiting for the user (RPC code -32002)."
 }

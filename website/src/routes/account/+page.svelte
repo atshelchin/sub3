@@ -33,9 +33,22 @@
 	/** Payments listed per product: the newest. */
 	const LISTED = 100;
 
-	const productParam = new URLSearchParams(
-		typeof location === 'undefined' ? '' : location.search
-	).get('product');
+	const searchParams = new URLSearchParams(typeof location === 'undefined' ? '' : location.search);
+	const productParam = searchParams.get('product');
+	const returnParam = searchParams.get('return');
+
+	function validReturn(raw: string | null): { href: string; host: string } | undefined {
+		if (!raw) return undefined;
+		try {
+			const u = new URL(raw);
+			return u.protocol === 'https:' || u.protocol === 'http:'
+				? { href: u.toString(), host: u.host }
+				: undefined;
+		} catch {
+			return undefined;
+		}
+	}
+	const backSite = validReturn(returnParam);
 
 	let net: Network | undefined = $state();
 	let named: Product | undefined = $state();
@@ -49,6 +62,9 @@
 
 	onMount(async () => {
 		origin = location.origin;
+		if (/^#sub3(_error)?=/.test(location.hash)) {
+			history.replaceState(null, '', location.pathname + location.search);
+		}
 		const restore = reconnectBrowserWallet()
 			.then((restored) => {
 				if (restored && !link) linked(restored);
@@ -121,11 +137,21 @@
 	/** Before a wallet is connected: the plans of the product the link names. */
 	const preview = $derived(named && !user ? holding(named, null, [], '') : undefined);
 
-	/** The checkout for an item, in this page's language. */
+	/** The checkout for an item, in this page's language, keeping the connected account and return link. */
 	function checkoutHref(p: Product, item: Item): ResolvedPathname {
 		const href = appHref('/checkout');
-		const sep = href.includes('?') ? '&' : '?';
-		return `${href}${sep}product=${encodeURIComponent(p.product)}&item=${encodeURIComponent(item.key)}` as ResolvedPathname;
+		const [path, qs] = href.split('?');
+		const entries: [string, string][] = [
+			...[...new URLSearchParams(qs ?? '').entries()].filter(
+				([k]) => k !== 'product' && k !== 'item' && k !== 'user' && k !== 'return'
+			),
+			['product', p.product],
+			['item', item.key]
+		];
+		if (user) entries.push(['user', user]);
+		if (typeof location !== 'undefined')
+			entries.push(['return', `${location.origin}${location.pathname}${location.search}`]);
+		return `${path}?${new URLSearchParams(entries)}` as ResolvedPathname;
 	}
 
 	function priceOf(item: Item): string {
@@ -329,6 +355,12 @@
 	{/if}
 
 	{#if origin}<PhoneStatus {link} {origin} onrelink={linked} />{/if}
+	{#if backSite}
+		<!-- eslint-disable-next-line svelte/no-navigation-without-resolve -- caller return URL validated as http(s) -->
+		<a class="button ghost block back-site" href={backSite.href} rel="external"
+			>{t('checkout.backToSite', { host: backSite.host })}</a
+		>
+	{/if}
 	<p class="foot small faint">{t('account.foot')}</p>
 	<div class="lang-foot"><LanguageMenu align="center" /></div>
 </main>
@@ -407,6 +439,9 @@
 	.nothing {
 		text-align: center;
 		margin-top: 24px;
+	}
+	.back-site {
+		margin-top: 16px;
 	}
 	.foot {
 		text-align: center;

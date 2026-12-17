@@ -148,18 +148,17 @@ From [`node/public/sub3.js`](https://sub3.dev/examples/node/public/sub3.js), the
 ```js
 // Opens `path` on the sub3 site. By default the page navigates there, and the result comes back in the URL
 // fragment (read it with readSub3Result after the return). With { redirect: false } it opens in a popup instead
-// and resolves with the result; call it from a click handler then (popup blockers).
+// and resolves with the result; if a browser blocks the popup, it falls back to navigating there automatically.
 export function openSub3(path, { site, redirect = true } = {}) {
 	const origin = new URL(site).origin;
 	const url = new URL(site.replace(/\/$/, '') + path); // keeps the site's path: https://sub3.dev/sandbox/login
 	url.searchParams.set('return', location.origin + location.pathname + location.search);
-	if (redirect) {
+	const popup = !redirect && window.open(url.href, 'sub3', 'popup,width=440,height=760');
+	if (!popup) {
 		location.assign(url.href);
 		return new Promise(() => {}); // the page is leaving
 	}
 	return new Promise((resolve, reject) => {
-		const popup = window.open(url.href, 'sub3', 'popup,width=440,height=760');
-		if (!popup) return reject(new Error('The popup was blocked. Allow popups or use redirects.'));
 		const timer = setInterval(() => popup.closed && stop(new Error('The window was closed')), 500);
 		function stop(error, result) {
 			clearInterval(timer);

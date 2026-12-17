@@ -164,15 +164,20 @@ export function openVela(): VelaWindow | undefined {
 }
 
 /** Connects the Vela window `vela` (opened in the click) and returns its WalletLink. */
-export async function velaLink(vela: VelaWindow): Promise<WalletLink> {
-	// sub3's network first, so the person connects ON it: Vela's connect card names the network the site is on, and
-	// a network in Vela's other space (a testnet while Vela shows mainnets) is offered as a switch before the card,
-	// not after it. Declined or unreadable: connect anyway; a payment asks again (ensureChain).
-	const net = await network().catch(() => undefined);
-	if (net) {
-		await vela
-			.request('wallet_switchEthereumChain', [{ chainId: chainIdOf(caip2(net)) }])
-			.catch(() => {});
+export async function velaLink(
+	vela: VelaWindow,
+	{ switchNetwork = true }: { switchNetwork?: boolean } = {}
+): Promise<WalletLink> {
+	// sub3's network first when needed (paying/dashboard), so the person connects ON it: Vela's connect card names
+	// the network the site is on, and a network in Vela's other space (a testnet while Vela shows mainnets) is
+	// offered as a switch before the card, not after it. Sign-in supports source chains and skips switching here.
+	if (switchNetwork) {
+		const net = await network().catch(() => undefined);
+		if (net) {
+			await vela
+				.request('wallet_switchEthereumChain', [{ chainId: chainIdOf(caip2(net)) }])
+				.catch(() => {});
+		}
 	}
 	const accounts = ((await vela.request('eth_requestAccounts')) as string[]).map((a) =>
 		a.toLowerCase()

@@ -72,5 +72,6 @@
 	"velaWindowClosed": "Vela 창이 닫혔어요. 다시 시도하면 창이 다시 열려요.",
 	"velaClosedBeforeConfirming": "확인하기 전에 Vela를 닫았어요.",
 	"openFromSite": "로그인하려는 사이트에서 이 페이지를 열어 주세요. 팝업으로 열거나 돌아갈 URL을 함께 넘겨야 해요.",
-	"unitsInvalid": "units는 1부터 {max}까지의 정수여야 해요."
+	"unitsInvalid": "units는 1부터 {max}까지의 정수여야 해요.",
+	"walletPendingRequest": "지갑에 이미 대기 중인 요청이 있습니다. 지갑을 열어 확인하거나 취소해 주세요."
 }

@@ -179,6 +179,20 @@
 				return pendingHere || (b !== undefined && b >= fundTarget + BigInt(s.relayFee));
 			})
 			.sort((a, b) => {
+				const pendingA =
+					net && me && rememberedPayment(`fund:${fundPurpose}:${net.chainId}:${me}:${a.chainId}`)
+						? 1
+						: 0;
+				const pendingB =
+					net && me && rememberedPayment(`fund:${fundPurpose}:${net.chainId}:${me}:${b.chainId}`)
+						? 1
+						: 0;
+				if (pendingB !== pendingA) return pendingB - pendingA;
+				const onA = link?.chain === `eip155:${a.chainId}` ? 1 : 0;
+				const onB = link?.chain === `eip155:${b.chainId}` ? 1 : 0;
+				if (onB !== onA) return onB - onA;
+				const feeDiff = BigInt(a.relayFee) - BigInt(b.relayFee);
+				if (feeDiff !== 0n) return feeDiff < 0n ? -1 : 1;
 				const ba = sourceBalances[a.chainId] ?? 0n;
 				const bb = sourceBalances[b.chainId] ?? 0n;
 				return bb > ba ? 1 : bb < ba ? -1 : 0;

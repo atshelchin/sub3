@@ -72,5 +72,6 @@
 	"velaWindowClosed": "Velaのウィンドウが閉じられました。もう一度お試しいただくと、再び開きます。",
 	"velaClosedBeforeConfirming": "確認する前にVelaを閉じました。",
 	"openFromSite": "このページは、ログイン先のサイトから開いてください（ポップアップ、または戻り先URL付きのリンクで開きます）。",
-	"unitsInvalid": "unitsは1から{max}までの整数で指定してください。"
+	"unitsInvalid": "unitsは1から{max}までの整数で指定してください。",
+	"walletPendingRequest": "ウォレットに未処理の確認リクエストがあります。ウォレットを開いて承認またはキャンセルしてください。"
 }

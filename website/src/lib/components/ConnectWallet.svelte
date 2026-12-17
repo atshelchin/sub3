@@ -148,7 +148,7 @@
 			return;
 		}
 		busy = true;
-		velaLink(vela)
+		velaLink(vela, { switchNetwork: purpose !== 'sign in' })
 			.then(onlinked)
 			.catch((e) => {
 				vela.close();

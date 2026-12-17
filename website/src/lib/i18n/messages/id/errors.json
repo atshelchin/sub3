@@ -72,5 +72,6 @@
 	"velaWindowClosed": "Jendela Vela tertutup. Coba lagi, jendelanya akan terbuka kembali.",
 	"velaClosedBeforeConfirming": "Anda menutup Vela sebelum mengonfirmasi.",
 	"openFromSite": "Buka halaman ini dari situs tempat Anda masuk (sebagai pop-up, atau dengan URL kembali).",
-	"unitsInvalid": "units harus bilangan bulat dari 1 sampai {max}."
+	"unitsInvalid": "units harus bilangan bulat dari 1 sampai {max}.",
+	"walletPendingRequest": "Sudah ada permintaan yang menunggu di dompet Anda. Buka dompet untuk mengonfirmasi atau membatalkannya."
 }

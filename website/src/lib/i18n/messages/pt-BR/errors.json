@@ -72,5 +72,6 @@
 	"velaWindowClosed": "A janela da Vela foi fechada. Tente novamente: ela abre de novo.",
 	"velaClosedBeforeConfirming": "Você fechou a Vela antes de confirmar.",
 	"openFromSite": "Abra esta página a partir do site em que você está entrando (como pop-up ou com uma URL de retorno).",
-	"unitsInvalid": "units deve ser um número inteiro de 1 a {max}."
+	"unitsInvalid": "units deve ser um número inteiro de 1 a {max}.",
+	"walletPendingRequest": "Já há uma solicitação aberta na sua carteira. Abra sua carteira para confirmar ou cancelar."
 }

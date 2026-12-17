@@ -72,5 +72,6 @@
 	"velaWindowClosed": "Vela 窗口已关闭。重试即可重新打开。",
 	"velaClosedBeforeConfirming": "你在确认前关闭了 Vela。",
 	"openFromSite": "请从你要登录的网站打开此页面（以弹窗形式，或带上返回地址）。",
-	"unitsInvalid": "数量必须是 1 到 {max} 之间的整数。"
+	"unitsInvalid": "数量必须是 1 到 {max} 之间的整数。",
+	"walletPendingRequest": "钱包中已有待确认的请求，请打开钱包查看并确认或取消。"
 }

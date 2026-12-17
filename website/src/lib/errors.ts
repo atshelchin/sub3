@@ -68,6 +68,7 @@ const WALLET: Record<number, () => string> = {
 	4900: () => t('errors.walletPhoneDisconnected'),
 	4901: () => t('errors.walletOtherNetwork'),
 	4902: () => t('errors.walletUnknownNetwork'),
+	[-32002]: () => t('errors.walletPendingRequest'),
 	[-32005]: () => t('errors.walletTooManyWaiting')
 };
 
@@ -120,7 +121,13 @@ export function friendly(error: unknown): string {
 		if (error.message === OUTCOME_UNKNOWN) return t('errors.walletOutcomeUnknown');
 		const name = contractErrorName(error);
 		if (name) return CONTRACT_ERRORS[name]?.() ?? error.message;
-		return WALLET[error.code]?.() ?? error.message;
+		if (WALLET[error.code]) return WALLET[error.code]();
+		if (/insufficient funds/i.test(error.message)) return t('errors.networkFeeFunds');
+		if (
+			/user rejected|user denied|rejected the request|denied message signature/i.test(error.message)
+		)
+			return t('errors.walletCancelled');
+		return error.message;
 	}
 	if (error instanceof ApiError) {
 		if (error.code === 'bad_request') return error.message;

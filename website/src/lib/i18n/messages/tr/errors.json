@@ -72,5 +72,6 @@
 	"velaWindowClosed": "Vela penceresi kapatıldı. Tekrar denediğinizde yeniden açılır.",
 	"velaClosedBeforeConfirming": "Onaylamadan önce Vela’yı kapattınız.",
 	"openFromSite": "Bu sayfayı giriş yaptığınız siteden açın (açılır pencere olarak ya da dönüş URL’siyle).",
-	"unitsInvalid": "units, 1 ile {max} arasında bir tam sayı olmalı."
+	"unitsInvalid": "units, 1 ile {max} arasında bir tam sayı olmalı.",
+	"walletPendingRequest": "Cüzdanınızda zaten onay bekleyen bir istek var. Onaylamak veya iptal etmek için cüzdanınızı açın."
 }
