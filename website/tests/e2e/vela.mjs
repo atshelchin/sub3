@@ -15,7 +15,7 @@
 //            node scripts/dev.mjs --fund <address> --fork https://rpc.gnosischain.com
 //   - a local ERC-4337 relay for chain 100 on the fork: Vela's scripts/onchain/multisig-fork/relay.py
 //            (RPCS='{"100":"http://127.0.0.1:8547"}' RELAY_PORT=8690)
-//   - Vela's web wallet (app-web/vela-wallet: `bun run dev`, or its preview) at VELA_WALLET.
+//   - Vela's web wallet (app-web/vela-wallet in the Vela Wallet repository: `bun run dev`, or its preview) at VELA_WALLET.
 //
 //   cd website && VELA_WALLET=http://localhost:4173 node tests/e2e/vela.mjs
 //

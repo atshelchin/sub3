@@ -57,7 +57,7 @@ Base is the recorded production source. **Polygon, Arbitrum One, Ethereum and OP
 
 ### Read-only checks
 
-Run from `services/sub3` with the website dependencies installed. The first command uses temporary local fixtures.
+Run from the repository root with the website dependencies installed. The first command uses temporary local fixtures.
 The second reads public RPCs. Neither needs a signer, sends transactions or edits the deployment files.
 
 ```sh
@@ -88,7 +88,7 @@ verification. `verified` also checks the transaction, receipt, exact factory inp
    hash. Each source needs its own portal. The Arc router and checkout stay in place.
 4. Choose the crossing charge explicitly in micro-USDC, in whole cents (multiples of `10000`). For example,
    `30000` means $0.03. Budget for gas on both networks. CCTP's allowance comes out of the charge, which can
-   increase by whole cents on large purchases. From `services/sub3`, record the confirmed transaction.
+   increase by whole cents on large purchases. From the repository root, record the confirmed transaction.
 
    ```sh
    node website/scripts/portals.mjs --record "$CHAIN_ID" "$DEPLOYMENT_TX_HASH" "$RELAY_FEE_MICRO_USDC"
