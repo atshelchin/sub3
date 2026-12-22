@@ -8,7 +8,7 @@
 
 ## 最终效果
 
-用户用加密钱包登录，即可使用 Base、Arbitrum、OP、Polygon、Ethereum 或 Arc 上的 USDC 付款，手机钱包（扫码）和浏览器钱包均支持。每笔付款在 Arc 链上自动分账：扣除 sub3 手续费（1% + US$0.05）后的款项在同一笔交易中直达收款钱包，sub3 从不托管资金。应用只需打开 `/login` 和 `/checkout` 两个托管页面，服务端调用一个公开 API 查询用户权限，不需要账户、API 密钥、SDK 或 webhook。
+用户用加密钱包登录，即可使用 Base、Arbitrum、OP、Polygon、Ethereum 或 Arc 上的 USDC 付款，手机钱包（扫码）和浏览器钱包均支持。每笔付款在 Arc 链上自动分账：扣除 sub3 手续费（1% + US$0.05）后的款项进入你在 Arc 上的收款钱包，sub3 从不托管资金。应用只需打开 `/login` 和 `/checkout` 两个托管页面，服务端调用一个公开 API 查询用户权限，不需要账户、API 密钥、SDK 或 webhook。
 
 一个产品（例如 `acme/app`）可销售三类商品：
 
@@ -17,6 +17,8 @@
 | **会员套餐** | 带等级的按月订阅，年付按 10 个月计费。同一产品下每位用户仅持有一个生效套餐：升至更高等级立即生效；降级则待当前套餐到期后生效。 |
 | **永久商品** | 一次购买，永久拥有。                                                                                                           |
 | **积分包**   | 可重复购买。每笔付款对应一张链上凭证，由服务端将积分记入自建余额。                                                             |
+
+**先说清楚几件事。** 在 Base、Arbitrum、OP、Polygon 或 Ethereum 上的付款，会先由 Circle 的 CCTP 送到 Arc，耗时稍长，用户多付 US$0.03 到 US$0.30。没有自动续费，由用户自己续。合约目前还没有外部机构审计过，也没有任何人能更改，包括 sub3。
 
 **先用沙箱。** 先在[沙箱环境](%SANDBOX_SITE%)中联调并完整测试：运行在 Arc Testnet 上，使用 https://faucet.circle.com 领取的免费测试 USDC，不涉及真实资金。端到端跑通后，在 [sub3.dev](%PRODUCTION_SITE%) 创建相同的商户 ID 与产品，再切换环境变量（第 7 步）。示例中的配置项为 `SUB3_ENVIRONMENT`：`sandbox`（默认）指向 `%SANDBOX_SITE%`，`production` 指向 `%PRODUCTION_SITE%`，分别作为对应环境托管页面和 API 的基础 URL。下文步骤以正式环境为例；沙箱环境下将前缀换为 `%SANDBOX_SITE%` 即可。
 

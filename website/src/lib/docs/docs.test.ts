@@ -12,6 +12,8 @@ import { localizeHuman, render, slug } from './human';
 import { guideSite, promptFor } from './prompt';
 import { cli, serveCli } from './cli';
 import { sources } from './examples';
+import { CONTRACT } from './sites';
+import { CROSSING_FEE_6 } from '../format';
 
 const examples = fileURLToPath(new URL('../../../../examples/', import.meta.url));
 
@@ -360,5 +362,24 @@ describe('/examples', () => {
 		}
 		expect(sources['cli/sub3.mjs']).toBe(cli);
 		expect(sources['node/sub3.mjs']).toContain('/v1/access');
+	});
+});
+
+// The home page states two things in words of its own: what crossing to Arc costs, and where the contract is.
+describe('facts the home page states', () => {
+	const repo = (path: string) =>
+		readFileSync(new URL(`../../../../${path}`, import.meta.url), 'utf8');
+
+	it('gives the crossing charges the live service charges', () => {
+		const live = repo('server/wrangler.toml').split('SANDBOX_SITE')[0];
+		const charges = [...live.matchAll(/"relay_fee":\s*(\d+)/g)].map((m) => BigInt(m[1]));
+		expect(charges.length).toBeGreaterThan(1);
+		const sorted = charges.toSorted((a, b) => (a < b ? -1 : 1));
+		expect([CROSSING_FEE_6.min, CROSSING_FEE_6.max]).toEqual([sorted[0], sorted.at(-1)]);
+	});
+
+	it('links the deployed contract', () => {
+		for (const chain of ['5042', '5042002'])
+			expect(JSON.parse(repo(`deployments/${chain}.json`)).address).toBe(CONTRACT);
 	});
 });

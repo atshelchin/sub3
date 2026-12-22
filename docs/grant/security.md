@@ -7,7 +7,7 @@
 
 | Property | How |
 |---|---|
-| Non-custodial | Each payment moves USDC from the payer to the merchant's `payTo` and to the treasury inside the same transaction; the contract's balance is always zero (an invariant below checks it) |
+| Non-custodial | Each payment moves USDC from the payer to the merchant's `payTo` and to the treasury inside the same transaction; no payment leaves anything in the contract (an invariant below checks it). USDC sent straight to its address by mistake cannot be recovered |
 | No admin | No owner, no upgrade path, no pause. `initialize(token)` can be called once, by the treasury Safe, to set the chain's USDC; after that the treasury only receives fees |
 | Price protection | Every purchase carries the price (and, for packs, the credits) the payer saw; a merchant changing the price in between makes the old checkout revert instead of charging the new price |
 | Idempotent orders | An order id can be used once per payer, so a retried checkout cannot charge twice |
@@ -18,7 +18,7 @@
 
 ## Testing
 
-- **56 Foundry tests** (merchants, products, every item kind, renewals, upgrades, gifts, packs, deployment on each
+- **More than 100 Foundry tests** (merchants, products, every item kind, renewals, upgrades, gifts, packs, deployment on each
   network, gas).
 - **Fuzzing** on every test with inputs; run in CI at 2,000 runs and verified at 20,000.
 - **4 invariants**, run at 256 × 64 in CI and verified at 2,000 runs × depth 128 (256,000 calls):

@@ -10,11 +10,11 @@ API en los que ambos se basan están congelados en la [especificación](https://
 
 ## Qué vas a construir
 
-Tus usuarios inician sesión con una billetera cripto y te pagan en USDC en Arc, desde una billetera del celular
+Tus usuarios inician sesión con una billetera cripto y te pagan en USDC, desde una billetera del celular
 (escaneando un código QR) o una billetera del navegador. Cada pago se divide en la blockchain: el precio menos la
-comisión de sub3 (1% + USD 0.05) llega directo a tu billetera en la misma transacción, y sub3 nunca custodia
-fondos. Tu app abre dos páginas alojadas, `/login` y `/checkout`, y tu servidor le pregunta a una API pública qué
-puede usar cada usuario. No hay cuenta, clave de API, SDK ni webhook.
+comisión de sub3 (1% + USD 0.05) llega a tu billetera en Arc, y sub3 nunca custodia fondos. Tu app abre dos
+páginas alojadas, `/login` y `/checkout`, y tu servidor le pregunta a una API pública qué puede usar cada
+usuario. No hay cuenta, clave de API, SDK ni webhook.
 
 Un producto, como `acme/app`, puede vender tres tipos de artículos:
 
@@ -23,6 +23,10 @@ Un producto, como `acme/app`, puede vender tres tipos de artículos:
 | **Plan**                | Una suscripción mensual con un nivel. 12 meses cuestan como 10. Cada usuario tiene un plan por producto: un nivel más alto es una mejora que empieza al instante; uno más bajo espera a que venza el actual. |
 | **De por vida**         | Se compra una vez y es tuyo para siempre.                                                                                                                                                                    |
 | **Paquete de créditos** | Se compra las veces que se quiera. Cada pago es un comprobante; tu servidor suma sus créditos a un saldo que lleva él mismo.                                                                                 |
+
+**Conviene saberlo.** Un pago hecho en Base, Arbitrum, OP, Polygon o Ethereum primero pasa a Arc con el CCTP de
+Circle: tarda un poco más y le cuesta al cliente de USD 0.03 a USD 0.30. Nada se renueva solo; renueva el
+cliente. Ninguna empresa externa ha auditado los contratos todavía, y nadie puede cambiarlos, tampoco sub3.
 
 **Primero, el sandbox.** Desarrolla y prueba todo en el [sandbox](%SANDBOX_SITE%), el entorno de pruebas: funciona
 en Arc Testnet con USDC de prueba gratis de https://faucet.circle.com, y nada ahí toca dinero real. Cuando todo

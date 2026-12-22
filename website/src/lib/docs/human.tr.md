@@ -10,11 +10,11 @@ dayandığı sözleşme ve API, [spesifikasyonda](https://sub3.dev/spec) sabitle
 
 ## Ne oluşturacaksınız
 
-Kullanıcılarınız bir kripto cüzdanla giriş yapar ve size Arc üzerinde USDC ile öder; bunu bir telefon cüzdanından
-(QR kodu okutarak) ya da bir tarayıcı cüzdanından yapabilirler. Her ödeme zincir üzerinde bölünür: fiyattan sub3
-komisyonu (%1 + $0,05) düşüldükten sonra kalan tutar aynı işlemde doğrudan cüzdanınıza gider ve sub3 hiçbir zaman
-para tutmaz. Uygulamanız sub3’ün barındırdığı iki sayfayı, `/login` ve `/checkout` sayfalarını açar; sunucunuz da
-her kullanıcının neleri kullanabileceğini herkese açık tek bir API’ye sorar. Hesap, API anahtarı, SDK ya da webhook
+Kullanıcılarınız bir kripto cüzdanla giriş yapar ve size USDC ile öder; bunu bir telefon cüzdanından (QR kodu
+okutarak) ya da bir tarayıcı cüzdanından yapabilirler. Her ödeme zincir üzerinde bölünür: fiyattan sub3 komisyonu
+(%1 + $0,05) düşüldükten sonra kalan tutar Arc üzerindeki cüzdanınıza gider ve sub3 hiçbir zaman para tutmaz.
+Uygulamanız sub3’ün barındırdığı iki sayfayı, `/login` ve `/checkout` sayfalarını açar; sunucunuz da her
+kullanıcının neleri kullanabileceğini herkese açık tek bir API’ye sorar. Hesap, API anahtarı, SDK ya da webhook
 yoktur.
 
 `acme/app` gibi bir ürün üç tür paket satabilir:
@@ -24,6 +24,11 @@ yoktur.
 | **Üyelik planı** | Seviyesi olan aylık bir abonelik. 12 ay, 10 ay fiyatına. Bir kullanıcının her üründe tek bir planı olur: daha yüksek seviye, hemen başlayan bir yükseltmedir; daha düşük seviye ise süre bitene kadar bekler. |
 | **Ömür boyu**    | Bir kez satın alınır, süresiz sahip olunur.                                                                                                                                                                   |
 | **Kredi paketi** | İstenildiği kadar satın alınabilir. Her ödeme bir makbuzdur; sunucunuz bu makbuzun kredilerini kendi tuttuğu bakiyeye ekler.                                                                                  |
+
+**Bilmenizde fayda var.** Base, Arbitrum, OP, Polygon veya Ethereum üzerinde yapılan bir ödeme önce Circle’ın
+CCTP’siyle Arc’a taşınır: biraz daha uzun sürer ve müşteriye $0,03 ile $0,30 arasında ek maliyeti olur. Hiçbir
+şey kendiliğinden yenilenmez; müşteri yeniler. Sözleşmeleri henüz dışarıdan bir şirket denetlemedi ve sub3 dahil
+kimse değiştiremez.
 
 **Önce sandbox.** Her şeyi [sandbox](%SANDBOX_SITE%) üzerinde, yani test ortamında geliştirip test edin: Arc
 Testnet üzerinde https://faucet.circle.com adresinden alınan ücretsiz test USDC’siyle çalışır ve oradaki hiçbir

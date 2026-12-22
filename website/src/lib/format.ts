@@ -25,6 +25,8 @@ export const ACTION_NAME: Record<number, 'purchase' | 'renewal' | 'upgrade'> = {
 const MIN_PRICE_6 = 100_000n;
 const FEE_FLAT_6 = 50_000n;
 const MERCHANT_FEE_6 = 20_000_000n;
+/** What a payer adds to cross to Arc, from the cheapest network to the dearest: `relay_fee` in server/wrangler.toml. */
+export const CROSSING_FEE_6 = { min: 30_000n, max: 300_000n } as const;
 export const scale = (decimals: number) => 10n ** BigInt(decimals - 6);
 export const minPrice = (decimals: number) => MIN_PRICE_6 * scale(decimals);
 export const feeFlat = (decimals: number) => FEE_FLAT_6 * scale(decimals);

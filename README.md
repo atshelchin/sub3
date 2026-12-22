@@ -11,8 +11,9 @@ creates products with three kinds of items, and gives their coding agent one sen
 | **Lifetime** | once | owned for good, independent of tiers |
 | **Pack** | per pack, with a number of credits | repeatable; the merchant credits each receipt once |
 
-Each payment is split in the same transaction between the merchant and sub3 (1% + $0.05); the contract never
-holds funds and has no owner.
+Each payment is split between the merchant and sub3 (1% + $0.05) in one transaction on Arc; one made on another
+network is first carried to Arc by Circle's CCTP. The contract never holds funds and has no owner. No outside firm
+has audited it.
 
 ## Where things are
 

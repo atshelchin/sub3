@@ -8,14 +8,56 @@
 	import FlowDiagram from '#lib/components/FlowDiagram.svelte';
 	import { ENVIRONMENT } from '#lib/config.ts';
 	import { localPromptFor } from '#lib/docs/prompt.ts';
-	import { PRODUCTION_SITE, SANDBOX_SITE } from '#lib/docs/sites.ts';
-	import { feeFlat } from '#lib/format.ts';
+	import {
+		PRODUCTION_CONTRACT,
+		PRODUCTION_SITE,
+		SANDBOX_CONTRACT,
+		SANDBOX_SITE
+	} from '#lib/docs/sites.ts';
+	import { CROSSING_FEE_6, feeFlat, merchantFee, minPrice, parseUsd, quote } from '#lib/format.ts';
 
 	const PRODUCT = 'acme/app';
 	const prompt = $derived(localPromptFor(PRODUCT));
 	// The sentence around the product, so the product can be highlighted wherever the language puts it.
 	const parts = $derived(prompt.split(PRODUCT));
+	/** Where a customer can pay from besides Arc itself; every payment ends on Arc. */
+	const PAY_FROM = ['Base', 'Arbitrum', 'OP', 'Polygon', 'Ethereum'];
 	const FAUCET = 'https://faucet.circle.com';
+
+	// The bill beside the heading: a price to try, split as the contract splits it (`quote`).
+	let price = $state('10');
+	const bill = $derived.by(() => {
+		const units = parseUsd(price.replace(',', '.'), 6);
+		return units !== null && units >= minPrice(6) ? quote('lifetime', units, 1, 6) : null;
+	});
+
+	// What to know before building on sub3: a short answer each, and the whole of it when the row is opened.
+	const fee = $derived({
+		percent: number(0.01, { style: 'percent' }),
+		flat: money(feeFlat(6), 6)
+	});
+	const limits = $derived([
+		[
+			t('home.costTitle'),
+			t('home.costShort', fee),
+			rich('home.costText', {
+				...fee,
+				handle: money(merchantFee(6), 6, { whole: true }),
+				min: money(CROSSING_FEE_6.min, 6),
+				max: money(CROSSING_FEE_6.max, 6)
+			})
+		],
+		[t('home.moneyTitle'), t('home.moneyShort'), rich('home.moneyText')],
+		[t('home.renewTitle'), t('home.renewShort'), rich('home.renewText')],
+		[
+			t('home.contractTitle'),
+			t('home.contractShort'),
+			rich('home.contractText', {
+				url: ENVIRONMENT === 'sandbox' ? SANDBOX_CONTRACT : PRODUCTION_CONTRACT
+			})
+		],
+		[t('home.downTitle'), t('home.downShort'), rich('home.downText')]
+	]);
 
 	// Who writes the code: a tab per answer, remembered between visits.
 	const TABS: readonly { id: 'agent' | 'self'; label: Key }[] = [
@@ -92,27 +134,58 @@
 	<SiteHeader />
 
 	<section class="hero">
-		<h1>{t('home.heroTitle')}</h1>
-		<p class="lead">{t('home.heroLead')}</p>
-		<div class="row">
-			<a class="button primary large" href={appHref('/dashboard')}>{t('home.getStarted')}</a>
-			<a class="button large" href={demoHref()} rel="external" target="_blank"
-				>{t('home.tryDemo')}</a
-			>
+		<div class="pitch">
+			<h1>{t('home.heroTitle')}</h1>
+			<p class="lead">{t('home.heroLead')}</p>
+			<div class="row">
+				<a class="button primary large" href={appHref('/dashboard')}>{t('home.getStarted')}</a>
+				<a class="button large" href={demoHref()} rel="external" target="_blank"
+					>{t('home.tryDemo')}</a
+				>
+			</div>
+			<p class="demo-note small muted">{t('home.demoNote')}</p>
 		</div>
-		<p class="demo-note small muted">{t('home.demoNote')}</p>
+
+		<div class="bill">
+			<h2 class="small">{t('home.billLabel')}</h2>
+			<dl>
+				<div>
+					<dt><label for="price">{t('home.billCharge')}</label></dt>
+					<dd>
+						<span aria-hidden="true">$</span><input
+							id="price"
+							inputmode="decimal"
+							autocomplete="off"
+							maxlength="9"
+							size={Math.max(price.length, 2)}
+							aria-invalid={!bill}
+							bind:value={price}
+						/>
+					</dd>
+				</div>
+				<div>
+					<dt>{t('home.billFee')}</dt>
+					<dd>{bill ? `− ${money(bill.fee, 6)}` : '—'}</dd>
+				</div>
+				<div class="sum">
+					<dt>{t('home.billGet')}</dt>
+					<dd aria-live="polite">{bill ? money(bill.net, 6) : '—'}</dd>
+				</div>
+			</dl>
+		</div>
 	</section>
 
 	<section class="how" aria-labelledby="how">
-		<h2 id="how" class="eyebrow">{t('home.howHeading')}</h2>
+		<h2 id="how">{t('home.howHeading')}</h2>
 		<FlowDiagram />
+		<p class="networks muted">{PAY_FROM.join(' · ')} → Arc</p>
 	</section>
 
 	<section class="minutes" aria-labelledby="minutes">
-		<h2 id="minutes" class="eyebrow">{t('home.minutesHeading')}</h2>
+		<h2 id="minutes">{t('home.minutesHeading')}</h2>
 		<ol class="timeline">
 			<li>
-				<span class="dot" aria-hidden="true">1</span>
+				<span class="num" aria-hidden="true">1</span>
 				<div>
 					<h3>{t('home.step1Title')}</h3>
 					<p class="muted">
@@ -122,7 +195,7 @@
 				</div>
 			</li>
 			<li>
-				<span class="dot" aria-hidden="true">2</span>
+				<span class="num" aria-hidden="true">2</span>
 				<div class="grow">
 					<h3>{t('home.step2Title')}</h3>
 					<div class="switch" role="tablist" aria-label={t('home.tabsLabel')}>
@@ -167,7 +240,7 @@
 				</div>
 			</li>
 			<li>
-				<span class="dot" aria-hidden="true">3</span>
+				<span class="num" aria-hidden="true">3</span>
 				<div>
 					<h3>{t('home.step3Title')}</h3>
 					<p class="muted">{t('home.step3Text')}</p>
@@ -188,37 +261,41 @@
 		</p>
 	</section>
 
-	<section class="facts" aria-label={t('home.factsLabel')}>
-		<ul>
-			<li><strong>{t('home.factNoAccount')}</strong></li>
-			<li><strong>{t('home.factNoCustody')}</strong></li>
-			<li class="muted">
+	<section class="limits" aria-labelledby="limits">
+		<h2 id="limits">{t('home.limitsHeading')}</h2>
+		{#each limits as [title, short, text] (title)}
+			<details>
+				<summary>
+					<strong>{title}</strong>
+					<span>{short}</span>
+				</summary>
 				<!-- eslint-disable-next-line svelte/no-at-html-tags -- our own message; parameters are escaped (rich) -->
-				{@html rich('home.factFee', {
-					percent: number(0.01, { style: 'percent' }),
-					flat: money(feeFlat(6), 6)
-				})}
-			</li>
-		</ul>
+				<p>{@html text}</p>
+			</details>
+		{/each}
 	</section>
 </main>
 
 <style>
 	.hero {
-		padding: 108px 0 116px;
-		max-width: 760px;
+		display: grid;
+		grid-template-columns: minmax(0, 1fr) minmax(260px, 320px);
+		align-items: center;
+		gap: 40px 72px;
+		padding: 96px 0 104px;
 	}
 	.hero h1 {
-		max-width: 15em;
+		max-width: 13em;
 		text-wrap: balance;
 		line-height: 1.12;
 	}
 	:global(:lang(zh)) .hero h1 {
 		line-height: 1.24;
 		letter-spacing: -0.01em;
-		text-wrap: normal;
-		word-break: auto-phrase;
-		max-width: 11em;
+		/* Break at the spaces around Latin words, never inside 登录 or 钱包. */
+		word-break: keep-all;
+		overflow-wrap: anywhere;
+		max-width: 12.6em;
 	}
 	.demo-note {
 		margin: 18px 0 0;
@@ -232,18 +309,80 @@
 		max-width: 540px;
 	}
 
-	section > h2.eyebrow {
-		font-size: 0.78rem;
-		margin-bottom: 36px;
+	/* The bill: three lines and a total, as on any receipt. */
+	.bill {
+		padding: 20px 22px 8px;
+		border: 1px solid var(--line);
+		border-radius: 12px;
+		background: var(--surface);
+	}
+	.bill h2 {
+		margin: 0 0 10px;
+		color: var(--muted);
+		font-weight: 500;
+		letter-spacing: 0;
+	}
+	.bill dl {
+		margin: 0;
+	}
+	.bill dl > div {
+		display: flex;
+		align-items: baseline;
+		justify-content: space-between;
+		gap: 16px;
+		padding: 10px 0;
+		font-variant-numeric: tabular-nums;
+	}
+	.bill .sum {
+		border-top: 1px solid var(--line-strong);
+		font-size: 1.15rem;
+		font-weight: 600;
+	}
+	.bill label {
+		margin: 0;
+		color: inherit;
+		font: inherit;
+	}
+	.bill dd {
+		display: flex;
+		align-items: baseline;
+		gap: 2px;
+		margin: 0;
+		white-space: nowrap;
+	}
+	.bill input {
+		width: auto;
+		min-width: 2.6em;
+		max-width: 7.5em;
+		height: auto;
+		padding: 0 0 1px;
+		border: 0;
+		border-bottom: 1px dashed var(--line-strong);
+		border-radius: 0;
+		background: none;
+		color: inherit;
+		font: inherit;
+		text-align: right;
+		field-sizing: content;
+	}
+	.bill input:hover,
+	.bill input:focus {
+		border-bottom: 1px solid var(--text);
+	}
+
+	section > h2 {
+		margin: 0 0 36px;
+		font-size: 1.35rem;
+		letter-spacing: -0.015em;
 	}
 
 	.how {
-		padding: 96px 0 112px;
+		padding: 72px 0 88px;
 		border-top: 1px solid var(--line);
 	}
 
 	.minutes {
-		padding: 96px 0 112px;
+		padding: 72px 0 88px;
 		border-top: 1px solid var(--line);
 	}
 	.timeline {
@@ -261,27 +400,12 @@
 	.timeline li:last-child {
 		padding-bottom: 0;
 	}
-	/* The rail between the numbers. */
-	.timeline li:not(:last-child)::before {
-		content: '';
-		position: absolute;
-		left: 13px;
-		top: 32px;
-		bottom: 4px;
-		width: 1px;
-		background: var(--line-strong);
-	}
-	.dot {
+	.num {
 		flex: none;
-		display: grid;
-		place-items: center;
 		width: 28px;
-		height: 28px;
-		border-radius: 50%;
-		border: 1px solid var(--line-strong);
-		background: var(--surface);
-		font-size: 0.82rem;
-		font-weight: 600;
+		padding-top: 3px;
+		color: var(--faint);
+		font-variant-numeric: tabular-nums;
 	}
 	.timeline h3 {
 		font-size: 1.05rem;
@@ -382,40 +506,65 @@
 		color: var(--text);
 	}
 
-	.facts {
-		padding: 72px 0 88px;
+	.limits {
+		padding: 72px 0 96px;
 		border-top: 1px solid var(--line);
 	}
-	.facts ul {
-		display: flex;
-		flex-wrap: wrap;
-		gap: 14px 48px;
-		margin: 0;
-		padding: 0;
+	.limits details {
+		border-top: 1px solid var(--line);
+	}
+	.limits details:last-child {
+		border-bottom: 1px solid var(--line);
+	}
+	.limits summary {
+		display: grid;
+		grid-template-columns: minmax(0, 220px) minmax(0, 1fr) 1em;
+		align-items: baseline;
+		gap: 2px 32px;
+		padding: 18px 0;
+		cursor: pointer;
 		list-style: none;
-		font-size: 0.95rem;
 	}
-	.facts li {
-		display: flex;
-		align-items: center;
-		gap: 8px;
+	.limits summary::-webkit-details-marker {
+		display: none;
 	}
-	.facts li::before {
-		content: '';
-		width: 5px;
-		height: 5px;
-		border-radius: 50%;
-		background: var(--faint);
-		margin-right: 2px;
+	.limits summary::after {
+		content: '+';
+		color: var(--faint);
+		text-align: right;
 	}
-	.facts :global(strong) {
-		font-weight: 500;
+	.limits details[open] summary::after {
+		content: '−';
 	}
-	/* The fee: its amount as strong as the other facts, "per payment" muted. */
-	.facts li.muted :global(strong) {
+	.limits summary strong {
+		font-weight: 600;
+	}
+	.limits summary:hover strong {
+		text-decoration: underline;
+		text-underline-offset: 3px;
+	}
+	.limits details p {
+		max-width: 620px;
+		margin: 0 0 22px 252px;
+		color: var(--muted);
+		line-height: 1.6;
+	}
+	.networks {
+		margin: 28px 0 0;
+		text-align: center;
+	}
+	.limits :global(a) {
 		color: var(--text);
 	}
 
+	@media (max-width: 860px) {
+		.hero {
+			grid-template-columns: minmax(0, 1fr);
+		}
+		.bill {
+			max-width: 360px;
+		}
+	}
 	@media (max-width: 640px) {
 		.hero {
 			padding: 60px 0 68px;
@@ -445,12 +594,18 @@
 			padding-left: 0;
 			margin-top: 36px;
 		}
-		.facts {
-			padding: 52px 0 60px;
+		.limits {
+			padding: 52px 0 64px;
 		}
-		.facts ul {
-			flex-direction: column;
-			gap: 12px;
+		.limits summary {
+			grid-template-columns: minmax(0, 1fr) 1em;
+		}
+		.limits summary span {
+			grid-row: 2;
+			color: var(--muted);
+		}
+		.limits details p {
+			margin-left: 0;
 		}
 	}
 </style>

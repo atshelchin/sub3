@@ -10,12 +10,11 @@ l’API sur lesquels reposent ce guide et llms.txt sont figés dans la [spécifi
 
 ## Ce que vous allez construire
 
-Vos utilisateurs se connectent avec un portefeuille crypto et vous paient en USDC sur Arc, depuis un portefeuille
-sur téléphone (en scannant un QR code) ou un portefeuille de navigateur. Chaque paiement est réparti on-chain : le
-prix, moins les frais sub3 (1 % + 0,05 $US), arrive directement sur votre portefeuille dans la même transaction,
-et sub3 ne détient jamais les fonds. Votre application ouvre deux pages hébergées, `/login` et `/checkout`, et
-votre serveur demande à une API publique ce que chaque utilisateur peut utiliser. Il n’y a ni compte, ni clé API,
-ni SDK, ni webhook.
+Vos utilisateurs se connectent avec un portefeuille crypto et vous paient en USDC, depuis un portefeuille sur
+téléphone (en scannant un QR code) ou un portefeuille de navigateur. Chaque paiement est réparti on-chain : le
+prix, moins les frais sub3 (1 % + 0,05 $US), arrive sur votre portefeuille, sur Arc, et sub3 ne détient jamais
+les fonds. Votre application ouvre deux pages hébergées, `/login` et `/checkout`, et votre serveur demande à une
+API publique ce que chaque utilisateur peut utiliser. Il n’y a ni compte, ni clé API, ni SDK, ni webhook.
 
 Un produit, comme `acme/app`, peut vendre trois types d’articles :
 
@@ -24,6 +23,11 @@ Un produit, comme `acme/app`, peut vendre trois types d’articles :
 | **Formule**         | Un abonnement mensuel avec un niveau. 12 mois coûtent le prix de 10. Un utilisateur a une seule formule par produit : passer à un niveau supérieur prend effet immédiatement ; un niveau inférieur attend la fin de la formule en cours. |
 | **À vie**           | Acheté une fois, acquis pour toujours.                                                                                                                                                                                                   |
 | **Pack de crédits** | S’achète autant de fois que souhaité. Chaque paiement est un reçu ; votre serveur ajoute ses crédits à un solde qu’il gère lui-même.                                                                                                     |
+
+**Bon à savoir.** Un paiement fait sur Base, Arbitrum, OP, Polygon ou Ethereum est d’abord transféré vers Arc par
+le CCTP de Circle : c’est un peu plus long et cela coûte au client de 0,03 $US à 0,30 $US. Rien ne se renouvelle
+tout seul : c’est le client qui renouvelle. Aucune société externe n’a encore audité les contrats, et personne ne
+peut les modifier, pas même sub3.
 
 **La sandbox d’abord.** Construisez et testez tout sur la [sandbox](%SANDBOX_SITE%) : elle fonctionne sur Arc
 Testnet avec des USDC de test gratuits, disponibles sur https://faucet.circle.com, et aucun argent réel n’y est

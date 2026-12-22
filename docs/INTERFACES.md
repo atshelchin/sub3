@@ -545,7 +545,7 @@ the hosted checkout reads a payer's balance and account on them.
 
 ### 2.9 x402 purchases: `GET /v1/x402/{handle}/{product}/{item}` ✏️
 
-> **Preview.** Offered in production (Arc, and paid from Base) and in the sandbox since 2026-11-19, and not
+> **Preview.** Offered in production (Arc, and paid from Base, Arbitrum, OP, Polygon and Ethereum) and in the sandbox since 2026-11-19, and not
 > frozen yet: it may still change, and every change is recorded in §9. The contracts behind it, Sub3Router and Sub3Portal, have been reviewed once
 > (`docs/history/2026-11-19-x402-review.md`) and not audited by a third party. This section is the full description;
 > `/llms.txt` section 7 is the short one.

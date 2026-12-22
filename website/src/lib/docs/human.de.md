@@ -10,11 +10,11 @@ API, auf die sich beide stützen, sind in der [Spezifikation](https://sub3.dev/s
 
 ## Was Sie bauen
 
-Ihre Nutzer melden sich mit einer Krypto-Wallet an und bezahlen Sie in USDC auf Arc, mit einer Wallet auf dem
-Smartphone (per QR-Code) oder einer Browser-Wallet. Jede Zahlung wird on-chain aufgeteilt: Der Preis abzüglich der
-sub3-Gebühr (1 % + 0,05 $) geht in derselben Transaktion direkt an Ihre Wallet, und sub3 verwahrt nie Gelder. Ihre
-App öffnet zwei gehostete Seiten, `/login` und `/checkout`, und Ihr Server fragt eine öffentliche API, was jeder
-Nutzer verwenden darf. Es gibt kein Konto, keinen API-Schlüssel, kein SDK und keinen Webhook.
+Ihre Nutzer melden sich mit einer Krypto-Wallet an und bezahlen Sie in USDC, mit einer Wallet auf dem Smartphone
+(per QR-Code) oder einer Browser-Wallet. Jede Zahlung wird on-chain aufgeteilt: Der Preis abzüglich der
+sub3-Gebühr (1 % + 0,05 $) geht an Ihre Wallet auf Arc, und sub3 verwahrt nie Gelder. Ihre App öffnet zwei
+gehostete Seiten, `/login` und `/checkout`, und Ihr Server fragt eine öffentliche API, was jeder Nutzer verwenden
+darf. Es gibt kein Konto, keinen API-Schlüssel, kein SDK und keinen Webhook.
 
 Ein Produkt wie `acme/app` kann drei Arten von Angeboten verkaufen:
 
@@ -23,6 +23,11 @@ Ein Produkt wie `acme/app` kann drei Arten von Angeboten verkaufen:
 | **Tarif**        | Ein Monatsabo mit einer Stufe. 12 Monate kosten so viel wie 10. Ein Nutzer hat pro Produkt einen Tarif: Eine höhere Stufe ist ein Upgrade, das sofort beginnt; eine niedrigere wartet, bis der aktuelle Tarif abläuft. |
 | **Einmalkauf**   | Einmal gekauft, dauerhaft im Besitz.                                                                                                                                                                                   |
 | **Credit-Paket** | Beliebig oft kaufbar. Jede Zahlung ist ein Beleg; Ihr Server addiert die Credits zu einem Credit-Guthaben, das er selbst führt.                                                                                        |
+
+**Gut zu wissen.** Eine Zahlung auf Base, Arbitrum, OP, Polygon oder Ethereum wird zuerst von Circles CCTP nach
+Arc gebracht: Das dauert etwas länger und kostet den Kunden 0,03 $ bis 0,30 $. Nichts verlängert sich von selbst;
+das tun die Kunden. Bisher hat keine externe Firma die Contracts geprüft, und niemand kann sie ändern, auch sub3
+nicht.
 
 **Zuerst die Sandbox.** Bauen und testen Sie alles in der [Sandbox](%SANDBOX_SITE%): Sie läuft auf Arc Testnet mit
 kostenlosen Test-USDC von https://faucet.circle.com, und nichts dort berührt echtes Geld. Wenn alles durchgängig

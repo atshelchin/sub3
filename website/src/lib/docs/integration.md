@@ -29,16 +29,17 @@ The one sentence a developer gives their coding agent:
 
 What it is:
 
-- **Payments.** Users sign in with a crypto wallet and pay in USDC on Arc. Each payment goes straight to the
-  merchant's wallet in the same transaction, minus sub3's fee (1% + $0.05).
+- **Payments.** Users sign in with a crypto wallet and pay in USDC from Arc, Base, Arbitrum, OP, Polygon or
+  Ethereum. The price minus sub3's fee (1% + $0.05) goes to the merchant's wallet on Arc.
+- **Limits.** Nothing renews automatically; refunds are the merchant's to send; the contracts cannot be changed and
+  have no outside audit.
 - **Merchant and products.** A merchant registers a permanent handle (`acme`, $20 once). Its products are
   `handle/key` (`acme/app`), and each product sells **tiers** (monthly subscriptions with a level), **lifetime**
   items (bought once, owned forever) and **credit packs** (bought repeatedly; you keep the balance).
-- **Your app** sends the user to the hosted `/login` and `/checkout` pages (or opens them in a popup), then asks the API
-  one question, `GET /v1/access`. If you sell packs, you also credit each receipt from `GET /v1/orders` exactly
+- **Your app** sends the user to the hosted `/login` and `/checkout` pages, then asks the API one question, `GET /v1/access`. If you sell packs, you also credit each receipt from `GET /v1/orders` exactly
   once.
-- **Two networks, one guide, one domain.** This guide is the same for both. Each network has one base URL for
-  its hosted pages and its API alike; the URLs in this guide are production's unless they say otherwise, and on
+- **Two networks, one guide, one domain.** Each network has one base URL for its hosted pages and its API
+  alike; the URLs in this guide are production's unless they say otherwise, and on
   the sandbox they start with `https://sub3.dev/sandbox` instead.
 
 | Network        | Chain                                 | Base URL (pages and API)   | Dashboard                          |
@@ -46,7 +47,7 @@ What it is:
 | **Sandbox**    | Arc Testnet (5042002), test USDC free | `https://sub3.dev/sandbox` | https://sub3.dev/sandbox/dashboard |
 | **Production** | Arc Mainnet (5042), real USDC         | `https://sub3.dev`         | https://sub3.dev/dashboard         |
 
-- **Source.** Every code block below is copied from a tested, runnable example: https://sub3.dev/examples.txt.
+- **Source.** Every code block below is from a tested example: https://sub3.dev/examples.txt.
 
 ---
 

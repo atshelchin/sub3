@@ -109,6 +109,19 @@ function quote(s: SourceNetwork): Accepted {
 	};
 }
 
+/** Arc's own quote: the order's total and nothing on top, signed once, with no gas to pay. */
+function directQuote(): Accepted {
+	return {
+		network: `eip155:${arc.chainId}`,
+		scheme: 'exact',
+		asset: arc.token,
+		amount: '2000000',
+		payTo: arc.router,
+		maxTimeoutSeconds: 300,
+		extra: { name: 'USDC', version: '2', order: { units: 2 } }
+	};
+}
+
 type Rpc = { id: number; method: string; params: unknown[] };
 
 function rpcResult(chainId: number, { id, method, params }: Rpc) {
@@ -183,15 +196,18 @@ async function openCheckout(page: Page, invalidQuote?: 'network' | 'asset') {
 		}
 		expect(pathname).toBe(`/v1/x402/${product}/${item}`);
 		expect(request.headers()).not.toHaveProperty('payment-signature');
-		const s = sources.find((n) => String(n.chainId) === searchParams.get('network'));
-		if (!s) throw new Error(`Unknown quote network: ${searchParams.get('network')}`);
+		const chainId = Number(searchParams.get('network'));
 		expect(Object.fromEntries(searchParams)).toEqual({
 			user: payer,
 			refund: payer,
 			units: '2',
-			network: String(s.chainId)
+			network: String(chainId)
 		});
-		quotes.push(s.chainId);
+		quotes.push(chainId);
+		if (chainId === arc.chainId)
+			return route.fulfill({ status: 402, json: { x402Version: 2, accepts: [directQuote()] } });
+		const s = sources.find((n) => n.chainId === chainId);
+		if (!s) throw new Error(`Unknown quote network: ${chainId}`);
 		const accepted = quote(s);
 		if (invalidQuote === 'network') accepted.network = 'eip155:5042';
 		if (invalidQuote === 'asset') accepted.asset = arc.token;
@@ -203,50 +219,71 @@ async function openCheckout(page: Page, invalidQuote?: 'network' | 'asset') {
 	return quotes;
 }
 
+/** The row that says what is paid with. Pressing it opens the list of networks. */
+const paidWith = (page: Page) => page.getByRole('button', { name: /^USDC\b/ });
+const networksOf = (page: Page) => page.getByRole('radiogroup', { name: 'Network' });
+const radioOf = (page: Page, name: string) =>
+	networksOf(page).getByRole('radio', { name: new RegExp(`^${name}\\b`) });
+
+/** Opens the list and picks a network. Picking one closes the list. */
+async function payFrom(page: Page, name: string) {
+	await paidWith(page).click();
+	await radioOf(page, name).click();
+	await expect(networksOf(page)).toHaveCount(0);
+	await expect(paidWith(page)).toContainText(name);
+}
+
 test('native USDC follows the selected network, contract and x402 total', async ({ page }) => {
 	const quotes = await openCheckout(page);
-	const networks = page.getByRole('radiogroup', { name: 'Network' });
-	const option = (name: string) => networks.getByRole('radio', { name: new RegExp(`^${name}\\b`) });
 	const contract = page.getByTitle(/^USDC contract /);
-	await expect(networks.getByRole('radio')).toHaveCount(6);
-	await expect(option(arc.name)).toBeChecked();
-	await expect(option(arc.name)).toContainText('no extra fee');
+	await page.getByRole('button', { name: 'Details' }).click();
+	await expect(paidWith(page)).toContainText(arc.name);
+	await expect(paidWith(page)).toContainText('no extra fee');
 	await expect(contract).toHaveAttribute('href', `${arc.explorer}/address/${arc.token}`);
-	expect(quotes).toEqual([]);
+	await expect(page.getByText('$2.00 USDC', { exact: true })).toBeVisible();
+	// Arc is quoted too: it is paid with one signature, for the order's total.
+	expect(quotes).toEqual([arc.chainId]);
+
+	await paidWith(page).click();
+	await expect(networksOf(page).getByRole('radio')).toHaveCount(6);
+	await expect(radioOf(page, arc.name)).toBeChecked();
+	await paidWith(page).click();
 
 	for (const s of sources) {
 		await test.step(s.name, async () => {
-			const radio = option(s.name);
 			const fee = Number(s.relayFee) / 1_000_000;
-			await expect(radio).toContainText(`from +$${fee.toFixed(2)}`);
-			await radio.click();
-			await expect(radio).toBeChecked();
-			await expect(networks.getByRole('radio', { checked: true })).toHaveCount(1);
+			await paidWith(page).click();
+			await expect(radioOf(page, s.name)).toContainText(`from +$${fee.toFixed(2)}`);
+			await radioOf(page, s.name).click();
+			await expect(paidWith(page)).toContainText(s.name);
 			await expect(contract).toHaveAttribute('href', `${s.explorer}/address/${s.token}`);
 			await expect(page.getByText(`Carried from ${s.name} to Arc`)).toBeVisible();
 			const total = `$${(2.01 + fee).toFixed(2)}`;
-			await expect(page.getByText(`${total} USDC on ${s.name}`, { exact: true })).toBeVisible();
-			await expect(radio).toContainText(`+$${(fee + 0.01).toFixed(2)}`);
-			await expect(radio).not.toContainText('from');
+			await expect(page.getByText(`${total} USDC`, { exact: true })).toBeVisible();
+			await expect(paidWith(page)).toContainText(`+$${(fee + 0.01).toFixed(2)}`);
+			await expect(paidWith(page)).not.toContainText('from');
 			await expect(page.getByRole('button', { name: `Pay ${total}`, exact: true })).toBeEnabled();
+			await paidWith(page).click();
+			await expect(networksOf(page).getByRole('radio', { checked: true })).toHaveCount(1);
+			await expect(radioOf(page, s.name)).toBeChecked();
+			await paidWith(page).click();
 		});
 	}
 
-	await option(arc.name).click();
-	await expect(option(arc.name)).toBeChecked();
+	await payFrom(page, arc.name);
 	await expect(contract).toHaveAttribute('href', `${arc.explorer}/address/${arc.token}`);
 	await expect(page.getByRole('button', { name: 'Pay $2.00', exact: true })).toBeEnabled();
 	await expect(page.getByText(/^Carried from /)).toHaveCount(0);
-	expect(quotes).toEqual(sources.map((s) => s.chainId));
+	expect(quotes).toEqual([arc.chainId, ...sources.map((s) => s.chainId), arc.chainId]);
 });
 
 for (const mismatch of ['network', 'asset'] as const) {
 	test(`a quote for a different ${mismatch} cannot enable payment`, async ({ page }) => {
 		const quotes = await openCheckout(page, mismatch);
-		await page.getByRole('radio', { name: /^Polygon\b/ }).click();
+		await payFrom(page, 'Polygon');
 		await expect(page.getByText(/Paying from Polygon is not available/)).toBeVisible();
-		await expect(page.getByRole('button', { name: 'Pay', exact: true })).toBeDisabled();
-		expect(quotes).toEqual([137]);
+		await expect(page.getByRole('button', { name: /^Pay\b/ })).toBeDisabled();
+		expect(quotes).toEqual([arc.chainId, 137]);
 	});
 }
 
@@ -254,16 +291,16 @@ test('a delayed quote cannot replace the next network’s amount', async ({ page
 	await openCheckout(page);
 	const delayed = Promise.withResolvers<Route>();
 	await page.route('**/v1/x402/**', (route) => delayed.resolve(route), { times: 1 });
-	await page.getByRole('radio', { name: /^Polygon\b/ }).click();
+	await payFrom(page, 'Polygon');
 	const route = await delayed.promise;
-	await expect(page.getByRole('button', { name: 'Pay', exact: true })).toBeDisabled();
-	await page.getByRole('radio', { name: /^Base\b/ }).click();
+	await expect(page.getByRole('button', { name: 'Getting quote…', exact: true })).toBeDisabled();
+	await payFrom(page, 'Base');
 	const pay = page.getByRole('button', { name: 'Pay $2.04', exact: true });
 	await expect(pay).toBeEnabled();
 	const response = page.waitForResponse(route.request().url());
 	await route.fallback();
 	await (await response).finished();
-	await expect(page.getByText('$2.04 USDC on Base', { exact: true })).toBeVisible();
+	await expect(page.getByText('$2.04 USDC', { exact: true })).toBeVisible();
 	await expect(pay).toBeEnabled();
 });
 
@@ -271,16 +308,15 @@ test('the amount and network stay fixed until the wallet dismisses its prompt', 
 	page
 }) => {
 	await openCheckout(page);
-	const networks = page.getByRole('radiogroup', { name: 'Network' });
-	const polygon = networks.getByRole('radio', { name: /^Polygon\b/ });
-	await polygon.click();
+	await payFrom(page, 'Polygon');
 	const pay = page.getByRole('button', { name: 'Pay $2.05', exact: true });
 	await pay.click();
 	await expect(page.getByText(/Sign the payment in your wallet/)).toBeVisible();
-	await expect(networks.getByRole('radio', { disabled: true })).toHaveCount(6);
-	await expect(polygon).toBeChecked();
-	await expect(page.getByText('$2.05 USDC on Polygon', { exact: true })).toBeVisible();
+	await expect(paidWith(page)).toBeDisabled();
+	await expect(paidWith(page)).toContainText('Polygon');
+	await expect(page.getByText('$2.05 USDC', { exact: true })).toBeVisible();
 	await page.evaluate(() => window.dispatchEvent(new Event('reject-prompt')));
-	await expect(polygon).toBeEnabled();
+	await expect(paidWith(page)).toBeEnabled();
+	await expect(paidWith(page)).toContainText('Polygon');
 	await expect(pay).toBeEnabled();
 });

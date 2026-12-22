@@ -35,6 +35,7 @@ forge script script/Deploy.s.sol --rpc-url arc --broadcast --private-key $DEPLOY
 ```
 
 The contract is created through the deterministic CREATE2 factory with salt `keccak256("sub3.checkout.v2")`, so its
-address depends only on the code, the token and the treasury; any account can deploy it. Record the result in
+address depends only on the code and the treasury; any account can deploy it. The treasury then sets the token once
+with `initialize`. Record the result in
 `deployments/<chainId>.json`, set `NETWORK.contract` in `server/wrangler.toml`, then run
 `node scripts/check-interfaces.mjs`. A new contract version takes a new salt (`sub3.checkout.v3`).

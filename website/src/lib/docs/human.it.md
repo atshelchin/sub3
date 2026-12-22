@@ -10,11 +10,11 @@ e l’API su cui entrambi si basano sono fissati nella [specifica](https://sub3.
 
 ## Cosa realizzerai
 
-I tuoi utenti accedono con un wallet crypto e ti pagano in USDC su Arc, da un wallet sul telefono (inquadrando un
-codice QR) o da un wallet del browser. Ogni pagamento si divide on-chain: il prezzo meno la commissione di sub3
-(1% + 0,05 USD) arriva direttamente nel tuo wallet nella stessa transazione, e sub3 non detiene mai fondi. La
-tua app apre due pagine ospitate, `/login` e `/checkout`, e il tuo server chiede a un’API pubblica cosa può usare
-ogni utente. Non servono account, chiavi API, SDK o webhook.
+I tuoi utenti accedono con un wallet crypto e ti pagano in USDC, da un wallet sul telefono (inquadrando un codice
+QR) o da un wallet del browser. Ogni pagamento si divide on-chain: il prezzo meno la commissione di sub3 (1% +
+0,05 USD) arriva nel tuo wallet su Arc, e sub3 non detiene mai fondi. La tua app apre due pagine ospitate,
+`/login` e `/checkout`, e il tuo server chiede a un’API pubblica cosa può usare ogni utente. Non servono account,
+chiavi API, SDK o webhook.
 
 Un prodotto, come `acme/app`, può vendere tre tipi di articoli:
 
@@ -23,6 +23,11 @@ Un prodotto, come `acme/app`, può vendere tre tipi di articoli:
 | **Piano**                | Un abbonamento mensile con un livello. 12 mesi costano come 10. Un utente ha un solo piano per prodotto: un livello superiore è un upgrade che parte subito; uno inferiore aspetta la scadenza. |
 | **A vita**               | Si acquista una volta e resta per sempre.                                                                                                                                                       |
 | **Pacchetto di crediti** | Si acquista tutte le volte che si vuole. Ogni pagamento è una ricevuta; il tuo server aggiunge i crediti a un saldo che gestisce lui.                                                           |
+
+**Da sapere.** Un pagamento fatto su Base, Arbitrum, OP, Polygon o Ethereum viene prima portato su Arc dal CCTP
+di Circle: richiede un po’ più di tempo e costa al cliente da 0,03 USD a 0,30 USD. Niente si rinnova da solo:
+rinnova il cliente. Nessuna società esterna ha ancora verificato i contratti, e nessuno può cambiarli, nemmeno
+sub3.
 
 **Prima la sandbox.** Sviluppa e testa tutto sulla [sandbox](%SANDBOX_SITE%): funziona su Arc Testnet con USDC di
 test gratuiti da https://faucet.circle.com, e lì niente tocca denaro reale. Quando tutto funziona dall’inizio alla

@@ -10,11 +10,11 @@ yang menjadi dasar keduanya sudah dibekukan di [spesifikasi](https://sub3.dev/sp
 
 ## Yang akan Anda bangun
 
-Pengguna Anda masuk dengan dompet kripto dan membayar Anda dalam USDC di Arc, dari dompet di ponsel (dengan
-memindai kode QR) atau dompet di browser. Setiap pembayaran dibagi on-chain: harga dikurangi biaya sub3
-(1% + US$0,05) langsung masuk ke dompet Anda dalam transaksi yang sama, dan sub3 tidak pernah menyimpan dana.
-Aplikasi Anda membuka dua halaman yang di-host sub3, `/login` dan `/checkout`, dan server Anda bertanya ke satu
-API publik apa saja yang boleh dipakai setiap pengguna. Tidak ada akun, kunci API, SDK, maupun webhook.
+Pengguna Anda masuk dengan dompet kripto dan membayar Anda dalam USDC, dari dompet di ponsel (dengan memindai
+kode QR) atau dompet di browser. Setiap pembayaran dibagi on-chain: harga dikurangi biaya sub3 (1% + US$0,05)
+masuk ke dompet Anda di Arc, dan sub3 tidak pernah menyimpan dana. Aplikasi Anda membuka dua halaman yang di-host
+sub3, `/login` dan `/checkout`, dan server Anda bertanya ke satu API publik apa saja yang boleh dipakai setiap
+pengguna. Tidak ada akun, kunci API, SDK, maupun webhook.
 
 Satu produk, misalnya `acme/app`, dapat menjual tiga jenis item:
 
@@ -23,6 +23,11 @@ Satu produk, misalnya `acme/app`, dapat menjual tiga jenis item:
 | **Paket langganan** | Langganan bulanan dengan level. 12 bulan seharga 10. Setiap pengguna memiliki satu paket langganan per produk: level yang lebih tinggi adalah upgrade yang langsung berlaku; level yang lebih rendah menunggu hingga masa aktif berakhir. |
 | **Seumur hidup**    | Dibeli sekali, dimiliki selamanya.                                                                                                                                                                                                        |
 | **Paket kredit**    | Bisa dibeli berkali-kali. Setiap pembayaran adalah bukti pembayaran; server Anda menambahkan kreditnya ke saldo yang dikelolanya sendiri.                                                                                                 |
+
+**Perlu diketahui.** Pembayaran di Base, Arbitrum, OP, Polygon, atau Ethereum lebih dulu dibawa ke Arc oleh CCTP
+milik Circle: butuh waktu sedikit lebih lama dan pelanggan membayar tambahan US$0,03 sampai US$0,30. Tidak ada
+yang diperpanjang otomatis; pelanggan sendiri yang memperpanjang. Belum ada perusahaan luar yang mengaudit
+kontraknya, dan tidak ada yang bisa mengubahnya, termasuk sub3.
 
 **Mulai dari sandbox.** Bangun dan uji semuanya di [sandbox](%SANDBOX_SITE%): sandbox berjalan di Arc Testnet
 dengan USDC uji coba gratis dari https://faucet.circle.com, dan tidak ada yang menyentuh uang sungguhan. Setelah

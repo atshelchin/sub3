@@ -10,11 +10,11 @@ API mà cả hai dựa vào đã được cố định trong [đặc tả](https
 
 ## Bạn sẽ xây dựng gì
 
-Người dùng đăng nhập bằng ví crypto và thanh toán cho bạn bằng USDC trên Arc, từ ví trên điện thoại (bằng cách
-quét mã QR) hoặc ví trên trình duyệt. Mỗi khoản thanh toán được chia on-chain: giá bán trừ phí sub3 (1% + 0,05 US$)
-chuyển thẳng vào ví bạn trong cùng giao dịch, và sub3 không bao giờ giữ tiền. Ứng dụng của bạn mở hai trang do
-sub3 lưu trữ, `/login` và `/checkout`, còn máy chủ của bạn hỏi một API công khai xem mỗi người dùng được dùng
-những gì. Không cần tài khoản, khóa API, SDK hay webhook.
+Người dùng đăng nhập bằng ví crypto và thanh toán cho bạn bằng USDC, từ ví trên điện thoại (bằng cách quét mã QR)
+hoặc ví trên trình duyệt. Mỗi khoản thanh toán được chia on-chain: giá bán trừ phí sub3 (1% + 0,05 US$) chuyển
+vào ví bạn trên Arc, và sub3 không bao giờ giữ tiền. Ứng dụng của bạn mở hai trang do sub3 lưu trữ, `/login` và
+`/checkout`, còn máy chủ của bạn hỏi một API công khai xem mỗi người dùng được dùng những gì. Không cần tài
+khoản, khóa API, SDK hay webhook.
 
 Một sản phẩm, ví dụ `acme/app`, có thể bán ba loại gói:
 
@@ -23,6 +23,10 @@ Một sản phẩm, ví dụ `acme/app`, có thể bán ba loại gói:
 | **Gói thành viên** | Trả theo tháng, có cấp. 12 tháng có giá bằng 10 tháng. Mỗi người dùng có một gói thành viên cho mỗi sản phẩm: lên cấp cao hơn là nâng cấp, có hiệu lực ngay; xuống cấp thấp hơn phải chờ gói hiện tại hết hạn. |
 | **Gói trọn đời**   | Mua một lần, dùng mãi mãi.                                                                                                                                                                                     |
 | **Gói credit**     | Mua bao nhiêu lần cũng được. Mỗi lần thanh toán là một biên nhận; máy chủ của bạn cộng số credit trong đó vào số dư mà máy chủ tự lưu.                                                                         |
+
+**Nên biết.** Khoản thanh toán trên Base, Arbitrum, OP, Polygon hoặc Ethereum trước tiên được CCTP của Circle
+chuyển sang Arc: lâu hơn một chút và khách trả thêm 0,03 US$ đến 0,30 US$. Không có gì tự gia hạn; khách tự gia
+hạn. Chưa có công ty bên ngoài nào kiểm toán các hợp đồng, và không ai thay đổi được chúng, kể cả sub3.
 
 **Bắt đầu với sandbox.** Hãy xây dựng và kiểm thử mọi thứ trên [môi trường sandbox](%SANDBOX_SITE%): môi trường này chạy
 trên Arc Testnet với USDC thử nghiệm miễn phí từ https://faucet.circle.com, và không đụng đến tiền thật. Khi mọi

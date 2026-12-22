@@ -10,11 +10,10 @@ rely on are frozen in the [specification](https://sub3.dev/spec).
 
 ## What you'll build
 
-Your users sign in with a crypto wallet and pay you in USDC on Arc, from a phone wallet (by scanning a QR code)
-or a browser wallet. Each payment is split on chain: the price minus sub3's fee (1% + $0.05) goes straight to
-your wallet in the same transaction, and sub3 never holds funds. Your app opens two hosted pages, `/login` and
-`/checkout`, and your server asks one public API what each user may use. There is no account, API key, SDK or
-webhook.
+Your users sign in with a crypto wallet and pay you in USDC, from a phone wallet (by scanning a QR code) or a
+browser wallet. Each payment is split on chain: the price minus sub3's fee (1% + $0.05) goes to your wallet on
+Arc, and sub3 never holds funds. Your app opens two hosted pages, `/login` and `/checkout`, and your server asks
+one public API what each user may use. There is no account, API key, SDK or webhook.
 
 A product, such as `acme/app`, can sell three kinds of items:
 
@@ -23,6 +22,10 @@ A product, such as `acme/app`, can sell three kinds of items:
 | **Tier**        | A monthly subscription with a level. 12 months cost 10. A user has one tier per product: a higher level is an upgrade that starts at once; a lower one waits until expiry. |
 | **Lifetime**    | Bought once, owned forever.                                                                                                                                                |
 | **Credit pack** | Bought any number of times. Each payment is a receipt; your server adds its credits to a balance it keeps.                                                                 |
+
+**Worth knowing.** A payment made on Base, Arbitrum, OP, Polygon or Ethereum is first carried to Arc by Circle's
+CCTP: it takes a little longer and costs the customer $0.03 to $0.30. Nothing renews by itself; customers renew.
+No outside firm has audited the contracts yet, and nobody, sub3 included, can change them.
 
 **Sandbox first.** Build and test everything on the [sandbox](%SANDBOX_SITE%): it runs on Arc Testnet with free
 test USDC from https://faucet.circle.com, and nothing there touches real money. When it works end to end, you
