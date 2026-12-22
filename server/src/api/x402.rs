@@ -125,9 +125,15 @@ pub struct Offer<'a> {
 
 /// The x402 `PaymentRequired` object for an item purchase.
 pub fn payment_required(r: &Requirements) -> Value {
-    build_payment_required(r.resource, r.description, r.offers, |extra| {
-        extra["order"] = json!(r.order);
-    }, r.error)
+    build_payment_required(
+        r.resource,
+        r.description,
+        r.offers,
+        |extra| {
+            extra["order"] = json!(r.order);
+        },
+        r.error,
+    )
 }
 
 /// Direct Arc funding details (`GET /v1/x402/fund`) carried in `extra.fund`.
@@ -147,9 +153,15 @@ pub fn fund_payment_required(
     offers: &[Offer<'_>],
     error: Option<&str>,
 ) -> Value {
-    build_payment_required(resource, description, offers, |extra| {
-        extra["fund"] = json!(fund);
-    }, error)
+    build_payment_required(
+        resource,
+        description,
+        offers,
+        |extra| {
+            extra["fund"] = json!(fund);
+        },
+        error,
+    )
 }
 
 fn build_payment_required(
@@ -691,7 +703,8 @@ mod tests {
         }
 
         // Direct Arc funding requirements & payment round-trip.
-        let fund_details = FundDetails { recipient: address(0x11), amount: "21000000".into(), salt: B256::repeat_byte(0x07) };
+        let fund_details =
+            FundDetails { recipient: address(0x11), amount: "21000000".into(), salt: B256::repeat_byte(0x07) };
         let fund_req = fund_payment_required(
             "https://sub3.dev/v1/x402/fund?user=0x11&network=84532",
             "Fund Arc wallet",
@@ -726,7 +739,10 @@ mod tests {
         assert_eq!(parsed_fund.chain_id, 84532);
         assert_eq!(parsed_fund.fund, fund_details);
         assert_eq!(parsed_fund.value, U256::from(21_030_000u64));
-        assert_eq!(parse_fund_payment(&header_value(&fund_pay), &[(5042002, token)]).unwrap_err(), Malformed::Unsupported);
+        assert_eq!(
+            parse_fund_payment(&header_value(&fund_pay), &[(5042002, token)]).unwrap_err(),
+            Malformed::Unsupported
+        );
     }
 
     #[test]

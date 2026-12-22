@@ -940,12 +940,15 @@ mod auth_tests {
         assert!(check_auth_chain(&net, None, 5042002).is_ok());
         assert!(check_auth_chain(&net, Some("[1]"), 1).is_ok());
         // Configured source chains are allowed without needing AUTH_CHAINS overrides.
-        net.sources.push(serde_json::from_value(json!({
-            "id": 84532, "name": "Base Sepolia", "domain": 6,
-            "token": "0x036CbD53842c5426634e7929541eC2318f3dCF7e",
-            "portal": "0x4D091B30c5dF1beCa0DF7c24Fc5440F7328e3BD5",
-            "rpcs": ["https://sepolia.base.org"], "relay_fee": 30000
-        })).unwrap());
+        net.sources.push(
+            serde_json::from_value(json!({
+                "id": 84532, "name": "Base Sepolia", "domain": 6,
+                "token": "0x036CbD53842c5426634e7929541eC2318f3dCF7e",
+                "portal": "0x4D091B30c5dF1beCa0DF7c24Fc5440F7328e3BD5",
+                "rpcs": ["https://sepolia.base.org"], "relay_fee": 30000
+            }))
+            .unwrap(),
+        );
         assert!(check_auth_chain(&net, None, 84532).is_ok());
         // Never fall back to a different environment's chain or accept arbitrary chain IDs.
         assert_eq!(check_auth_chain(&net, None, 1).unwrap_err().status, 400);

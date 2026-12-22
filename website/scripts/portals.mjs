@@ -130,7 +130,10 @@ function append(network, body, worker) {
 		(_, list, end) => list + ',\n               ' + entry + end
 	);
 	assert.deepEqual(JSON.parse(result), { ...network, sources: [...network.sources, worker] });
-	assert(Buffer.byteLength(result) <= 5120, 'Production NETWORK exceeds Cloudflare’s 5 KiB text-binding limit');
+	assert(
+		Buffer.byteLength(result) <= 5120,
+		'Production NETWORK exceeds Cloudflare’s 5 KiB text-binding limit'
+	);
 	return result;
 }
 

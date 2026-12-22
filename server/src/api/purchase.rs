@@ -117,9 +117,7 @@ fn parse_prefer(url: &Url, network_id: u64, sources: &[(Source, Network)]) -> Re
             .ok()
             .filter(|id| *id == network_id || sources.iter().any(|(s, _)| s.id == *id))
             .map(Some)
-            .ok_or_else(|| {
-                ApiError::bad_request("network must be the chain id of a network this item can be paid on")
-            }),
+            .ok_or_else(|| ApiError::bad_request("network must be the chain id of a network this item can be paid on")),
     }
 }
 
@@ -169,7 +167,23 @@ pub async fn fund(req: &Request, env: &Scope<'_>, url: &Url) -> Result<Response,
     let resource = url.to_string();
 
     match req.headers().get(x402::PAYMENT_SIGNATURE)? {
-        None => fund_quote(&network, &crossing, &sources, prefer, relayer, user, merchant_fee, gas_buffer, target_amount, purpose, &resource, None).await,
+        None => {
+            fund_quote(
+                &network,
+                &crossing,
+                &sources,
+                prefer,
+                relayer,
+                user,
+                merchant_fee,
+                gas_buffer,
+                target_amount,
+                purpose,
+                &resource,
+                None,
+            )
+            .await
+        }
         Some(header) => {
             let address = req.headers().get("CF-Connecting-IP")?.unwrap_or_default();
             if !crate::guard::payment_allowed(env.env(), env.base(), &address).await {
@@ -665,7 +679,10 @@ async fn simulate_portal_send(
                 let results = <Vec<Result3>>::abi_decode(&data).map_err(|_| super::unexpected())?;
                 let [created, sent] = results.as_slice() else { return Err(super::unexpected()) };
                 if !created.success {
-                    return Ok(Err(("invalid_payment", "the paying account could not be created on the network it pays from")));
+                    return Ok(Err((
+                        "invalid_payment",
+                        "the paying account could not be created on the network it pays from",
+                    )));
                 }
                 match sent.success {
                     true => Outcome::Returned(sent.returnData.clone()),
@@ -761,7 +778,20 @@ async fn fund_settle(
     header: &str,
 ) -> Result<Response, ApiError> {
     let quote_err = |why: (&'static str, &'static str)| {
-        fund_quote(network, crossing, sources, prefer, relayer, user, merchant_fee, gas_buffer, target_amount, purpose, resource, Some(why))
+        fund_quote(
+            network,
+            crossing,
+            sources,
+            prefer,
+            relayer,
+            user,
+            merchant_fee,
+            gas_buffer,
+            target_amount,
+            purpose,
+            resource,
+            Some(why),
+        )
     };
     let offered: Vec<(u64, Address)> = sources.iter().map(|(s, _)| (s.id, s.token)).collect();
     let payment = match x402::parse_fund_payment(header, &offered) {
@@ -795,19 +825,27 @@ async fn fund_settle(
         || cctp::arrives(payment.value, transfer.feeRate, U256::from(transfer.relayFee)) < U256::from(target_amount)
         || payment.value > U256::from(target_amount.saturating_mul(2))
     {
-        return quote_err(("invalid_payment", "the funding crossing does not match this wallet and registration amount")).await;
+        return quote_err((
+            "invalid_payment",
+            "the funding crossing does not match this wallet and registration amount",
+        ))
+        .await;
     }
-    let pay_to = chains::calls_to(on, source.portal, &[encode(Sub3Portal::depositAddressOfCall { transfer: transfer.clone() })]).await?;
+    let pay_to =
+        chains::calls_to(on, source.portal, &[encode(Sub3Portal::depositAddressOfCall { transfer: transfer.clone() })])
+            .await?;
     if decode::<Sub3Portal::depositAddressOfCall>(&pay_to[0])? != payment.to {
         return quote_err(("invalid_payment", "the signed transfer is not to this crossing's deposit address")).await;
     }
     let Some(signature) = x402::unwrap_signature(&payment.signature) else {
         return quote_err(("invalid_payment", "the signature's ERC-6492 wrapper does not decode")).await;
     };
-    let creation = match resolve_erc6492_deployment(on, source, payment.from, payment.value, signature.deployment.as_ref()).await? {
-        Ok(creation) => creation,
-        Err(why) => return quote_err(why).await,
-    };
+    let creation =
+        match resolve_erc6492_deployment(on, source, payment.from, payment.value, signature.deployment.as_ref()).await?
+        {
+            Ok(creation) => creation,
+            Err(why) => return quote_err(why).await,
+        };
     let id = cctp::transfer_id(&transfer);
     let memo = cctp::fund_memo(user, payment.fund.salt);
     let (target, call, gas, tried) = match simulate_portal_send(
@@ -839,7 +877,11 @@ async fn fund_settle(
                     None => return quote_err(SETTLEMENT_FAILED).await,
                 }
             } else if !sent {
-                return quote_err(("refunded", "the money could not be sent across; it went to the refund address on the network it was paid on")).await;
+                return quote_err((
+                    "refunded",
+                    "the money could not be sent across; it went to the refund address on the network it was paid on",
+                ))
+                .await;
             } else {
                 Some(transaction)
             }
@@ -862,9 +904,12 @@ async fn fund_settle(
     let receive_call =
         IMessageTransmitter::receiveMessageCall { message: attested.message, attestation: attested.attestation }
             .abi_encode();
-    let transaction = match chains::simulate(network, relayer, crossing.transmitter, &receive_call, cctp::ARRIVE_GAS).await? {
+    let transaction = match chains::simulate(network, relayer, crossing.transmitter, &receive_call, cctp::ARRIVE_GAS)
+        .await?
+    {
         Outcome::Returned(_) => {
-            let (tx_hash, succeeded) = transact(network, key, relayer, crossing.transmitter, &receive_call, cctp::ARRIVE_GAS).await?;
+            let (tx_hash, succeeded) =
+                transact(network, key, relayer, crossing.transmitter, &receive_call, cctp::ARRIVE_GAS).await?;
             if succeeded {
                 Some(tx_hash)
             } else {
@@ -942,10 +987,12 @@ async fn settle_from(
     let Some(signature) = x402::unwrap_signature(&payment.signature) else {
         return quote(p, Some(("invalid_payment", "the signature's ERC-6492 wrapper does not decode"))).await;
     };
-    let creation = match resolve_erc6492_deployment(on, source, payment.from, payment.value, signature.deployment.as_ref()).await? {
-        Ok(creation) => creation,
-        Err(why) => return quote(p, Some(why)).await,
-    };
+    let creation =
+        match resolve_erc6492_deployment(on, source, payment.from, payment.value, signature.deployment.as_ref()).await?
+        {
+            Ok(creation) => creation,
+            Err(why) => return quote(p, Some(why)).await,
+        };
 
     // Has the money arrived here already (received by someone else, or by a request that then stopped)?
     let balance = [encode(IToken::balanceOfCall { account: recipient })];
@@ -1236,12 +1283,15 @@ pub async fn sweep(env: &Scope<'_>) -> Result<usize, ApiError> {
                 _ => None,
             };
             let Some(attested) = found else { continue };
-            let receive_call =
-                IMessageTransmitter::receiveMessageCall { message: attested.message, attestation: attested.attestation }
-                    .abi_encode();
+            let receive_call = IMessageTransmitter::receiveMessageCall {
+                message: attested.message,
+                attestation: attested.attestation,
+            }
+            .abi_encode();
             match chains::simulate(&network, relayer, crossing.transmitter, &receive_call, cctp::ARRIVE_GAS).await {
                 Ok(Outcome::Returned(_)) => {
-                    match transact(&network, &key, relayer, crossing.transmitter, &receive_call, cctp::ARRIVE_GAS).await {
+                    match transact(&network, &key, relayer, crossing.transmitter, &receive_call, cctp::ARRIVE_GAS).await
+                    {
                         Ok((transaction, succeeded)) => {
                             finished += 1;
                             worker::console_log!(

@@ -87,7 +87,8 @@ fn rate_limit_binding(path: &str, has_payment: bool, is_site_refresh: bool) -> &
 /// proxy less so, and sign-in and x402 purchases least. Without the bindings (local development) nothing is limited.
 async fn limit(req: &Request, env: &Scope<'_>, path: &str) -> Option<Response> {
     let has_payment = req.headers().get(x402::PAYMENT_SIGNATURE).ok().flatten().is_some();
-    let is_site_refresh = path == "/v1/sites" && req.url().ok().is_some_and(|u| query(&u, "refresh").as_deref() == Some("1"));
+    let is_site_refresh =
+        path == "/v1/sites" && req.url().ok().is_some_and(|u| query(&u, "refresh").as_deref() == Some("1"));
     let binding = rate_limit_binding(path, has_payment, is_site_refresh);
     let limiter = env.env().rate_limiter(binding).ok()?;
     let address = req.headers().get("CF-Connecting-IP").ok().flatten().unwrap_or_default();
@@ -1055,8 +1056,10 @@ async fn verification_check(
 ) -> Result<Verified, VerifyFailure> {
     let (site, domain) = logic::verification_site(url, local).ok_or(VerifyFailure::ManifestInvalid)?;
     let canonical = site.origin().ascii_serialization();
-    let key =
-        format!("https://cache.sub3.internal/v1/verification/{handle}/{}", alloy_primitives::keccak256(canonical.as_bytes()));
+    let key = format!(
+        "https://cache.sub3.internal/v1/verification/{handle}/{}",
+        alloy_primitives::keccak256(canonical.as_bytes())
+    );
     let cache = Cache::default();
     if !fresh && let Ok(Some(mut hit)) = cache.get(&key, false).await {
         let header = |name: &str| hit.headers().get(name).ok().flatten();
@@ -1065,11 +1068,7 @@ async fn verification_check(
         }
         let domain = header("X-Sub3-Domain").ok_or(VerifyFailure::ManifestInvalid)?;
         let content_type = header("Content-Type").ok_or(VerifyFailure::LogoInvalidType)?;
-        let logo = if with_logo {
-            hit.bytes().await.map_err(|_| VerifyFailure::LogoUnreachable)?
-        } else {
-            Vec::new()
-        };
+        let logo = if with_logo { hit.bytes().await.map_err(|_| VerifyFailure::LogoUnreachable)? } else { Vec::new() };
         return Ok(Verified { domain, content_type, logo });
     }
 
@@ -1109,8 +1108,9 @@ fn verification_entry(result: Option<&Verified>) -> Option<Response> {
 /// Reads `<site>/.well-known/sub3.json` and the logo it names, and checks both.
 async fn verify_domain_detailed(handle: &str, site: &Url, domain: &str) -> Result<Verified, VerifyFailure> {
     let manifest_url = site.join("/.well-known/sub3.json").map_err(|_| VerifyFailure::ManifestInvalid)?;
-    let (_, manifest) =
-        fetch_limited(manifest_url.as_str(), logic::MAX_MANIFEST_BYTES).await.ok_or(VerifyFailure::ManifestUnreachable)?;
+    let (_, manifest) = fetch_limited(manifest_url.as_str(), logic::MAX_MANIFEST_BYTES)
+        .await
+        .ok_or(VerifyFailure::ManifestUnreachable)?;
     let logo_url = logic::check_manifest(handle, site, &manifest).ok_or(VerifyFailure::ManifestInvalid)?;
     let (content_type, logo) =
         fetch_limited(logo_url.as_str(), logic::MAX_LOGO_BYTES).await.ok_or(VerifyFailure::LogoUnreachable)?;
